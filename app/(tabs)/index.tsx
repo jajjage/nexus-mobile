@@ -27,9 +27,7 @@ import {
     getTransactionTitle,
     isDataTransaction,
 } from "@/lib/transactionUtils";
-import { productKeys } from "@/hooks/useProducts";
 import { categoryService } from "@/services/category.service";
-import { productService } from "@/services/product.service";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
@@ -84,19 +82,9 @@ export default function HomeScreen() {
   // before either request has even started.
   useEffect(() => {
     void queryClient.prefetchQuery({
-      queryKey: productKeys.list({ productType: "data", isActive: true, perPage: 100, limit: 100 }),
-      queryFn: () => productService.getProducts({ productType: "data", isActive: true, perPage: 100, limit: 100 }),
-      staleTime: 1000 * 60 * 5,
-    });
-    void queryClient.prefetchQuery({
       queryKey: ["categories", "data"],
       queryFn: () => categoryService.getAll("data"),
       staleTime: 1000 * 60 * 60,
-    });
-    void queryClient.prefetchQuery({
-      queryKey: productKeys.list({ productType: "plan", isActive: true, perPage: 100, limit: 100 }),
-      queryFn: () => productService.getProducts({ productType: "plan", isActive: true, perPage: 100, limit: 100 }),
-      staleTime: 1000 * 60 * 5,
     });
     void queryClient.prefetchQuery({
       queryKey: ["categories", "plan"],
