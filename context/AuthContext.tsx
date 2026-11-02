@@ -3,7 +3,8 @@ import { tokenStorage, userStorage } from "@/lib/secure-store";
 import { userService } from "@/services/user.service";
 import { User } from "@/types/api.types";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import React, { ReactNode, createContext, useContext, useEffect, useState } from "react";
+import { clearSessionExpiredCallback, setSessionExpiredCallback } from "@/lib/api-client";
+import React, { ReactNode, createContext, useCallback, useContext, useEffect, useState } from "react";
 
 /**
  * Auth Context - Manages user session state
@@ -32,6 +33,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isSessionExpired, setIsSessionExpired] = useState(false);
   const [isLocalBiometricSetup, setIsLocalBiometricSetup] = useState(false);
+
+  // Register this at the provider boundary so it remains active while the
+  // user navigates between dashboard, data, soft-lock, and other routes.
+  const markSessionAsExpired = useCallback(async () => {
+    console.log("[AuthContext] Session marked as expired");
+    setIsSessionExpired(true);
+
+    // Clear credentials immediately, but keep the in-memory user until the
+    // session-expired boundary redirects the current route.
+    await tokenStorage.clearTokens();
+    await userStorage.clearUser();
+  }, []);
+
+  useEffect(() => {
+    setSessionExpiredCallback(() => {
+      void markSessionAsExpired();
+    });
+
+    return () => {
+      clearSessionExpiredCallback();
+    };
+  }, [markSessionAsExpired]);
 
   // Load user from SecureStore on mount
   // CRITICAL: Also verify tokens exist - if tokens are missing, don't restore user
@@ -111,11 +134,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Wrapper to save to SecureStore when setting user
-  const setUser = async (newUser: User | null) => {
+  const setUser = useCallback(async (newUser: User | null) => {
     setUserState(newUser);
-    setIsSessionExpired(false); // Reset session expired flag on new login
-    
+
     if (newUser) {
+      // Only a real login/profile restore clears the expired-session state.
+      // setUser(null) is also used by token checks and must not cancel the
+      // session-expired boundary after credentials have been revoked.
+      setIsSessionExpired(false);
+
       try {
         await userStorage.setUser(newUser);
         await userStorage.setUserRole(newUser.role);
@@ -138,10 +165,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.error("Failed to clear auth data", e);
       }
     }
-  };
+  }, []);
 
   // Helper to partially update user state (optimistic updates)
-  const updateUser = async (updates: Partial<User>) => {
+  const updateUser = useCallback(async (updates: Partial<User>) => {
     setUserState((prev) => {
       if (!prev) return null;
       const updated = { ...prev, ...updates };
@@ -160,19 +187,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       return updated;
     });
-  };
-
-  /**
-   * Explicit session-expiry path. API errors should not call this.
-   */
-  const markSessionAsExpired = async () => {
-    console.log("[AuthContext] Session marked as expired");
-    setIsSessionExpired(true);
-    
-    // Clear tokens but keep user role for redirect purposes
-    await tokenStorage.clearTokens();
-    await userStorage.clearUser();
-  };
+  }, []);
 
   return (
     <AuthContext.Provider

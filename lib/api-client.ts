@@ -8,7 +8,7 @@ const API_TIMEOUT_MS = 15000;
 
 /**
  * Session expiry callback - set by AuthContext.
- * Kept for compatibility, but API errors no longer force logout.
+ * The AuthProvider owns the callback so it remains active across route changes.
  */
 let onSessionExpired: (() => void) | null = null;
 
@@ -66,7 +66,14 @@ apiClient.interceptors.response.use(
     
     console.log(`[api-client] Response error: ${error.response?.status} for ${originalRequest?.method?.toUpperCase()} ${originalRequest?.url}`);
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (error.response?.status === 401 && originalRequest?._retry) {
+      // A request that is still unauthorized after a successful refresh is
+      // also a dead session. Do not leave the current screen in a retry loop.
+      onSessionExpired?.();
+      return Promise.reject(error);
+    }
+
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
@@ -81,6 +88,9 @@ apiClient.interceptors.response.use(
         
         if (!refreshToken) {
           console.warn("[api-client] No refresh token available, cannot refresh");
+          // The original request was rejected and there is no credential
+          // left that can restore it. This is a confirmed expired session.
+          onSessionExpired?.();
           throw new Error("No refresh token available");
         }
 

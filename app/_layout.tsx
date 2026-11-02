@@ -3,11 +3,12 @@ import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { DarkTheme, DefaultTheme, ThemeProvider as NavThemeProvider } from '@react-navigation/native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Redirect, Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Platform, View } from 'react-native';
 import 'react-native-reanimated';
@@ -115,6 +116,17 @@ function AppInitializer() {
   return <LoadingOverlay visible={isLoading} />;
 }
 
+function SessionExpiryBoundary({ children }: { children: ReactNode }) {
+  const { isSessionExpired } = useAuthContext();
+  const pathname = usePathname();
+
+  if (isSessionExpired && pathname !== '/session-expired') {
+    return <Redirect href="/session-expired" />;
+  }
+
+  return children;
+}
+
 export default function RootLayout() {
   const [loaded, error] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
@@ -189,21 +201,23 @@ function RootLayoutNav() {
                   <StatusBar style={isDark ? 'light' : 'dark'} />
                   <NavThemeProvider value={isDark ? NexusDarkTheme : NexusLightTheme}>
                     <View style={{ flex: 1, backgroundColor: colors.background }} collapsable={false}>
-                      <Stack screenOptions={{ animation: 'slide_from_right', contentStyle: { backgroundColor: colors.background } }}>
-                        <Stack.Screen name="index" options={{ headerShown: false }} />
-                        <Stack.Screen name="(setup)" options={{ headerShown: false }} />
-                        <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
-                        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-                        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                        <Stack.Screen name="transactions" options={{ headerShown: false }} />
-                        <Stack.Screen name="notifications" options={{ headerShown: false }} />
-                        <Stack.Screen name="airtime" options={{ headerShown: false, animation: 'slide_from_right' }} />
-                        <Stack.Screen name="data" options={{ headerShown: false, animation: 'slide_from_right' }} />
-                        <Stack.Screen name="subscription" options={{ headerShown: false, animation: 'slide_from_right' }} />
-                        <Stack.Screen name="pay-bills" options={{ headerShown: false, animation: 'slide_from_right' }} />
-                        <Stack.Screen name="more-services" options={{ headerShown: false, animation: 'slide_from_right' }} />
-                        <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
-                      </Stack>
+                      <SessionExpiryBoundary>
+                        <Stack screenOptions={{ animation: 'slide_from_right', contentStyle: { backgroundColor: colors.background } }}>
+                          <Stack.Screen name="index" options={{ headerShown: false }} />
+                          <Stack.Screen name="(setup)" options={{ headerShown: false }} />
+                          <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
+                          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+                          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                          <Stack.Screen name="transactions" options={{ headerShown: false }} />
+                          <Stack.Screen name="notifications" options={{ headerShown: false }} />
+                          <Stack.Screen name="airtime" options={{ headerShown: false, animation: 'slide_from_right' }} />
+                          <Stack.Screen name="data" options={{ headerShown: false, animation: 'slide_from_right' }} />
+                          <Stack.Screen name="subscription" options={{ headerShown: false, animation: 'slide_from_right' }} />
+                          <Stack.Screen name="pay-bills" options={{ headerShown: false, animation: 'slide_from_right' }} />
+                          <Stack.Screen name="more-services" options={{ headerShown: false, animation: 'slide_from_right' }} />
+                          <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
+                        </Stack>
+                      </SessionExpiryBoundary>
                       <Toaster />
                     </View>
                   </NavThemeProvider>

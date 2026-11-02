@@ -1,5 +1,4 @@
 import { useAuthContext } from "@/context/AuthContext";
-import { clearSessionExpiredCallback, setSessionExpiredCallback } from "@/lib/api-client";
 import { tokenStorage } from "@/lib/secure-store";
 import { installReferrerService } from "@/services/install-referrer.service";
 import { authService } from "@/services/auth.service";
@@ -24,21 +23,10 @@ export const authKeys = {
 // ============================================================================
 
 export function useAuth() {
-  const { user, setUser, isLoading, setIsLoading, isSessionExpired, isLocalBiometricSetup, markSessionAsExpired } = useAuthContext();
+  const { user, setUser, isLoading, setIsLoading, isSessionExpired, isLocalBiometricSetup } = useAuthContext();
   
   // Check if we have a token stored (enables the query)
   const [hasToken, setHasToken] = useState<boolean | null>(null);
-
-  // Register session expiry callback on mount
-  useEffect(() => {
-    setSessionExpiredCallback(() => {
-      void markSessionAsExpired();
-    });
-    
-    return () => {
-      clearSessionExpiredCallback();
-    };
-  }, [markSessionAsExpired]);
 
   useEffect(() => {
     const checkToken = async () => {
@@ -50,14 +38,17 @@ export function useAuth() {
       setHasToken(canAuthenticate);
       
       if (!canAuthenticate) {
-        // If no tokens, clear user immediately
-
-        setUser(null);
+        // An expired session has already cleared the credentials. Do not call
+        // setUser(null) here because that route must keep the expiry flag set
+        // while it redirects to the session-expired screen.
+        if (!isSessionExpired) {
+          setUser(null);
+        }
         setIsLoading(false);
       }
     };
     checkToken();
-  }, [setUser, setIsLoading]);
+  }, [isSessionExpired, setUser, setIsLoading]);
 
   // Fetch user profile - this determines if user is authenticated
   const query = useQuery<User, AxiosError>({
