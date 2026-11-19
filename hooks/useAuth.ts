@@ -134,10 +134,15 @@ export function useAuth() {
 // ============================================================================
 
 export function useLogin() {
-  const { setUser, setIsLoading } = useAuthContext();
+  const { setUser, setIsLoading, clearSessionExpired } = useAuthContext();
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
+    onMutate: () => {
+      // A fresh credential attempt should not inherit an expiry flag from a
+      // request that raced with the preceding logout.
+      clearSessionExpired();
+    },
     mutationFn: async (credentials: { email?: string; phone?: string; password: string; totpCode?: string }) => {
       const deviceId = Device.deviceName || Device.modelName || "unknown-device";
       
@@ -268,18 +273,20 @@ export function useLogin() {
 // ============================================================================
 
 export function useLogout() {
-  const { setUser } = useAuthContext();
+  const { setUser, clearSessionExpired } = useAuthContext();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: authService.logout,
     onSuccess: () => {
+      clearSessionExpired();
       setUser(null);
       queryClient.clear();
       router.replace("/(auth)/login");
     },
     onError: () => {
       // Force logout even on error
+      clearSessionExpired();
       setUser(null);
       queryClient.clear();
       router.replace("/(auth)/login");

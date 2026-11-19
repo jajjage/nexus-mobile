@@ -22,6 +22,7 @@ interface AuthContextType {
   setIsLoading: (loading: boolean) => void;
   isSessionExpired: boolean;
   markSessionAsExpired: () => void;
+  clearSessionExpired: () => void;
   isLocalBiometricSetup: boolean;
   setIsLocalBiometricSetup: (isSetup: boolean) => void;
 }
@@ -44,6 +45,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // session-expired boundary redirects the current route.
     await tokenStorage.clearTokens();
     await userStorage.clearUser();
+  }, []);
+
+  const clearSessionExpired = useCallback(() => {
+    setIsSessionExpired(false);
   }, []);
 
   useEffect(() => {
@@ -199,6 +204,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsLoading,
         isSessionExpired,
         markSessionAsExpired,
+        clearSessionExpired,
         isLocalBiometricSetup,
         setIsLocalBiometricSetup,
       }}

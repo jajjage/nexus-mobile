@@ -32,8 +32,31 @@ export const publicApiClient: AxiosInstance = axios.create({
   headers: { "Content-Type": "application/json" },
 });
 
+const isPublicAuthRequest = (url: unknown): boolean => {
+  const requestUrl = String(url || "").toLowerCase().split("?")[0];
+
+  return [
+    "/mobile/auth/login",
+    "/auth/register",
+    "/password/forgot-password",
+    "/password/reset-password",
+  ].some((path) => requestUrl.endsWith(path));
+};
+
+const shouldSkipSessionRefresh = (url: unknown): boolean => {
+  const requestUrl = String(url || "").toLowerCase().split("?")[0];
+
+  return isPublicAuthRequest(requestUrl) || requestUrl.endsWith("/auth/logout");
+};
+
 // Request: Add Authorization header
 apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  // Login and other public auth endpoints must not inherit a stale token from
+  // the session that was just logged out.
+  if (isPublicAuthRequest(config.url)) {
+    return config;
+  }
+
   const token = await tokenStorage.getAccessToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -90,10 +113,27 @@ apiClient.interceptors.response.use(
     
     console.log(`[api-client] Response error: ${error.response?.status} for ${originalRequest?.method?.toUpperCase()} ${originalRequest?.url}`);
 
+    // Authentication failures from login/register/password flows are normal
+    // form errors, not expired-session signals. Logout is also best-effort and
+    // must never redirect the user into the session-expired flow.
+    if (shouldSkipSessionRefresh(originalRequest?.url)) {
+      return Promise.reject(error);
+    }
+
     // The purchase/bill-payment APIs use 401 for an incorrect transaction
     // PIN. Preserve the authenticated session and let the purchase screen
     // display the validation error so the user can try again.
     if (isTransactionPinFailure(error)) {
+      return Promise.reject(error);
+    }
+
+    // A request made without an access token cannot prove that an existing
+    // session expired. This can happen when a profile request races with an
+    // explicit logout, so leave the user on the current auth screen.
+    const hadAuthorizationHeader = Boolean(
+      originalRequest?.headers?.Authorization || originalRequest?.headers?.authorization
+    );
+    if (error.response?.status === 401 && !hadAuthorizationHeader) {
       return Promise.reject(error);
     }
 

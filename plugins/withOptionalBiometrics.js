@@ -16,7 +16,8 @@ const withOptionalBiometrics = (config) => {
       { name: 'android.hardware.camera.autofocus', required: 'false' },
       { name: 'android.hardware.location', required: 'false' },
       { name: 'android.hardware.location.gps', required: 'false' },
-      { name: 'android.hardware.location.network', required: 'false' }
+      { name: 'android.hardware.location.network', required: 'false' },
+      { name: 'android.hardware.wifi', required: 'false' }
     ];
 
     features.forEach(feature => {
