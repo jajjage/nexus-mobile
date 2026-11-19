@@ -7,7 +7,13 @@ export function getUserFriendlyError(error: string): string {
   const errorLower = error.toLowerCase();
   
   // PIN related errors
-  if (errorLower.includes("401") || errorLower.includes("wrong pin") || errorLower.includes("incorrect pin")) {
+  if (
+    errorLower.includes("401") ||
+    errorLower.includes("wrong pin") ||
+    errorLower.includes("incorrect pin") ||
+    errorLower.includes("invalid transaction pin") ||
+    errorLower.includes("invalid pin")
+  ) {
     return "Incorrect PIN. Please try again.";
   }
   

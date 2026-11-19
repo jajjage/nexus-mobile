@@ -71,6 +71,7 @@ interface CheckoutModalProps {
   onRetry: () => void;
   onClose: () => void;
   onSheetClose?: () => void;
+  onSheetChange?: (index: number) => void;
   isLoading?: boolean;
 }
 
@@ -87,6 +88,7 @@ export const CheckoutModal = forwardRef<BottomSheet, CheckoutModalProps>(
       onRetry,
       onClose,
       onSheetClose,
+      onSheetChange,
       isLoading = false,
     },
     ref
@@ -803,6 +805,7 @@ export const CheckoutModal = forwardRef<BottomSheet, CheckoutModalProps>(
           enablePanDownToClose={true}
           enableDynamicSizing={false}
           animateOnMount={false}
+          onChange={onSheetChange}
           onClose={onSheetClose}
           backgroundStyle={{
             backgroundColor: colors.card,
@@ -812,7 +815,9 @@ export const CheckoutModal = forwardRef<BottomSheet, CheckoutModalProps>(
             width: 40,
           }}
         >
-          <BottomSheetView style={styles.container}>{renderContent()}</BottomSheetView>
+          <BottomSheetView collapsable={false} style={styles.container}>
+            {renderContent()}
+          </BottomSheetView>
         </BottomSheet>
 
         {/* Share Receipt Sheet */}

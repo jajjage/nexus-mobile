@@ -1,0 +1,126 @@
+diff --git a/node_modules/react-native-reanimated/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.cpp b/node_modules/react-native-reanimated/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.cpp
+index 0000000..0000000 100644
+--- a/node_modules/react-native-reanimated/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.cpp
++++ b/node_modules/react-native-reanimated/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.cpp
+@@ -598,6 +598,6 @@ bool ReanimatedModuleProxy::handleRawEvent(
+   // (res == true), but for now handleEvent always returns false. Thankfully,
+   // performOperations does not trigger a lot of code if there is nothing to
+   // be done so this is fine for now.
+-  performOperations();
++  performOperations(true);
+   return res;
+ }
+@@ -649,15 +649,17 @@ double ReanimatedModuleProxy::getCssTimestamp() {
+   return currentCssTimestamp_;
+ }
+ 
+-void ReanimatedModuleProxy::performOperations() {
++void ReanimatedModuleProxy::performOperations(const bool isTriggeredByEvent) {
+   ReanimatedSystraceSection s("ReanimatedModuleProxy::performOperations");
+ 
+-  auto flushRequestsCopy = std::move(layoutAnimationFlushRequests_);
+-  for (const auto surfaceId : flushRequestsCopy) {
+-    uiManager_->getShadowTreeRegistry().visit(
+-        surfaceId, [](const ShadowTree &shadowTree) {
+-          shadowTree.notifyDelegatesOfUpdates();
+-        });
++  if (!isTriggeredByEvent) {
++    auto flushRequestsCopy = std::move(layoutAnimationFlushRequests_);
++    for (const auto surfaceId : flushRequestsCopy) {
++      uiManager_->getShadowTreeRegistry().visit(
++          surfaceId, [](const ShadowTree &shadowTree) {
++            shadowTree.notifyDelegatesOfUpdates();
++          });
++    }
+   }
+ 
+   jsi::Runtime &rt =
+diff --git a/node_modules/react-native-reanimated/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.h b/node_modules/react-native-reanimated/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.h
+index 0000000..0000000 100644
+--- a/node_modules/react-native-reanimated/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.h
++++ b/node_modules/react-native-reanimated/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.h
+@@ -117,6 +117,6 @@ class ReanimatedModuleProxy
+   void maybeRunCSSLoop();
+   double getCssTimestamp();
+ 
+-  void performOperations();
++  void performOperations(const bool isTriggeredByEvent);
+ 
+   void setViewStyle(
+diff --git a/node_modules/react-native-reanimated/android/src/main/cpp/reanimated/android/NativeProxy.cpp b/node_modules/react-native-reanimated/android/src/main/cpp/reanimated/android/NativeProxy.cpp
+index 0000000..0000000 100644
+--- a/node_modules/react-native-reanimated/android/src/main/cpp/reanimated/android/NativeProxy.cpp
++++ b/node_modules/react-native-reanimated/android/src/main/cpp/reanimated/android/NativeProxy.cpp
+@@ -127,7 +127,7 @@ bool NativeProxy::isAnyHandlerWaitingForEvent(
+ }
+ 
+-void NativeProxy::performOperations() {
+-  reanimatedModuleProxy_->performOperations();
++void NativeProxy::performOperations(const bool isTriggeredByEvent) {
++  reanimatedModuleProxy_->performOperations(isTriggeredByEvent);
+ }
+ 
+ bool NativeProxy::getIsReducedMotion() {
+diff --git a/node_modules/react-native-reanimated/android/src/main/cpp/reanimated/android/NativeProxy.h b/node_modules/react-native-reanimated/android/src/main/cpp/reanimated/android/NativeProxy.h
+index 0000000..0000000 100644
+--- a/node_modules/react-native-reanimated/android/src/main/cpp/reanimated/android/NativeProxy.h
++++ b/node_modules/react-native-reanimated/android/src/main/cpp/reanimated/android/NativeProxy.h
+@@ -62,6 +62,6 @@ class NativeProxy
+   bool isAnyHandlerWaitingForEvent(
+       const std::string &eventName,
+       const int emitterReactTag);
+-  void performOperations();
++  void performOperations(const bool isTriggeredByEvent);
+   bool getIsReducedMotion();
+   void requestRender(std::function<void(double)> onRender);
+diff --git a/node_modules/react-native-reanimated/android/src/main/java/com/swmansion/reanimated/NativeProxy.java b/node_modules/react-native-reanimated/android/src/main/java/com/swmansion/reanimated/NativeProxy.java
+index 0000000..0000000 100644
+--- a/node_modules/react-native-reanimated/android/src/main/java/com/swmansion/reanimated/NativeProxy.java
++++ b/node_modules/react-native-reanimated/android/src/main/java/com/swmansion/reanimated/NativeProxy.java
+@@ -110,6 +110,6 @@ public class NativeProxy {
+ 
+   public native boolean isAnyHandlerWaitingForEvent(String eventName, int emitterReactTag);
+ 
+-  public native void performOperations();
++  public native void performOperations(boolean isTriggeredByEvent);
+ 
+   protected native void installJSIBindings();
+@@ -488,6 +488,6 @@ public class NativeProxy {
+     UiThreadUtil.assertOnUiThread();
+     if (!mNodesManager.isAnimationRunning()) {
+-      mNodesManager.performOperations();
++      mNodesManager.performOperations(false);
+     }
+   }
+ }
+diff --git a/node_modules/react-native-reanimated/android/src/main/java/com/swmansion/reanimated/NodesManager.java b/node_modules/react-native-reanimated/android/src/main/java/com/swmansion/reanimated/NodesManager.java
+index 0000000..0000000 100644
+--- a/node_modules/react-native-reanimated/android/src/main/java/com/swmansion/reanimated/NodesManager.java
++++ b/node_modules/react-native-reanimated/android/src/main/java/com/swmansion/reanimated/NodesManager.java
+@@ -115,9 +115,9 @@ public class NodesManager implements LifecycleEventListener {
+     }
+   }
+ 
+-  public void performOperations() {
++  public void performOperations(boolean isTriggeredByEvent) {
+     UiThreadUtil.assertOnUiThread();
+     if (mNativeProxy != null) {
+-      mNativeProxy.performOperations();
++      mNativeProxy.performOperations(isTriggeredByEvent);
+     }
+   }
+@@ -155,7 +155,7 @@ public class NodesManager implements LifecycleEventListener {
+           }
+         }
+ 
+-        performOperations();
++        performOperations(false);
+       }
+ 
+       mCallbackPosted.set(false);
+@@ -189,4 +189,4 @@ public class NodesManager implements LifecycleEventListener {
+       if (UiThreadUtil.isOnUiThread()) {
+         handleEvent(event);
+-        performOperations();
++        performOperations(true);
+       } else {

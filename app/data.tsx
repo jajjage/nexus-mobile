@@ -4,13 +4,16 @@
  */
 
 import BottomSheet from "@gorhom/bottom-sheet";
+import { useFocusEffect } from "@react-navigation/native";
 import { Stack, useRouter } from "expo-router";
 import { ArrowLeft, Wifi } from "lucide-react-native";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  BackHandler,
   Dimensions,
   FlatList,
+  InteractionManager,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -114,11 +117,17 @@ export function ProductPurchaseScreen({
   const checkoutSheetRef = useRef<BottomSheet>(null);
   const isMountedRef = useRef(true);
   const navigateAfterSheetCloseRef = useRef(false);
+  const hasNavigatedBackRef = useRef(false);
+  const [isCheckoutSheetOpen, setIsCheckoutSheetOpen] = useState(false);
 
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      // Defensive cleanup for route changes that bypass the focused-screen
+      // back handler. Keep the BottomSheet from retaining native children
+      // while this route is being removed.
+      checkoutSheetRef.current?.close();
     };
   }, []);
 
@@ -156,6 +165,12 @@ export function ProductPurchaseScreen({
     },
     onError: (error) => {
       if (!isMountedRef.current) return;
+      // PIN submission errors belong in the PIN modal. Do not open the
+      // checkout failure sheet behind it after an incorrect PIN.
+      const normalizedError = error.toLowerCase();
+      if (normalizedError.includes("pin") || normalizedError.includes("401")) {
+        return;
+      }
       setLastErrorMessage(error);
       setCheckoutMode("failed");
       checkoutSheetRef.current?.expand();
@@ -367,6 +382,7 @@ export function ProductPurchaseScreen({
     if (!isPhoneValid || !selectedNetwork || !selectedProduct) return;
     Keyboard.dismiss();
     setCheckoutMode("checkout");
+    setIsCheckoutSheetOpen(true);
     setTimeout(() => {
       if (isMountedRef.current) {
         checkoutSheetRef.current?.expand();
@@ -458,10 +474,45 @@ export function ProductPurchaseScreen({
   }, [checkoutMode]);
 
   const handleSheetClose = useCallback(() => {
+    setIsCheckoutSheetOpen(false);
     if (!navigateAfterSheetCloseRef.current) return;
     navigateAfterSheetCloseRef.current = false;
-    if (isMountedRef.current) router.back();
+    if (isMountedRef.current && !hasNavigatedBackRef.current) {
+      hasNavigatedBackRef.current = true;
+      // Let BottomSheet finish its native detach/display-list work before
+      // removing this route from the navigation tree.
+      InteractionManager.runAfterInteractions(() => {
+        if (isMountedRef.current) router.back();
+      });
+    }
   }, [router]);
+
+  // A native back press must close the checkout sheet before the route is
+  // removed. Unmounting BottomSheet while it is still animating can leave
+  // Fabric/native Android with a child view attached to the old parent.
+  const handleBackNavigation = useCallback(() => {
+    if (isCheckoutSheetOpen) {
+      navigateAfterSheetCloseRef.current = checkoutMode === "success";
+      checkoutSheetRef.current?.close();
+      return true;
+    }
+
+    if (hasNavigatedBackRef.current) return true;
+    hasNavigatedBackRef.current = true;
+    router.back();
+    return true;
+  }, [checkoutMode, isCheckoutSheetOpen, router]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        handleBackNavigation
+      );
+
+      return () => subscription.remove();
+    }, [handleBackNavigation])
+  );
 
   // === CHECKOUT DATA ===
   const checkoutData: CheckoutData | null =
@@ -529,7 +580,7 @@ export function ProductPurchaseScreen({
 
   const renderProductItem = useCallback(
     ({ item }: { item: Product }) => (
-      <View style={{ width: CARD_WIDTH }}>
+      <View collapsable={false} style={{ width: CARD_WIDTH }}>
         <ProductCard
           product={item}
           isSelected={selectedProductId === item.id}
@@ -555,7 +606,7 @@ export function ProductPurchaseScreen({
       <View style={[styles.header, { paddingTop: insets.top + 6 }]}>
         <TouchableOpacity
           onPress={() => {
-            router.back();
+            handleBackNavigation();
           }}
           style={styles.backButton}
           activeOpacity={0.7}
@@ -749,6 +800,7 @@ export function ProductPurchaseScreen({
         onRetry={handleRetry}
         onClose={handleClose}
         onSheetClose={handleSheetClose}
+        onSheetChange={(index) => setIsCheckoutSheetOpen(index >= 0)}
         isLoading={isPaymentProcessing}
       />
 

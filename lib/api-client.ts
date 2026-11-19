@@ -48,6 +48,30 @@ apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) =>
 let isRefreshing = false;
 let failedQueue: Array<{ resolve: (value?: unknown) => void; reject: (reason?: unknown) => void }> = [];
 
+/**
+ * A transaction PIN is a business credential, not the access-token
+ * credential. The API currently reports an incorrect PIN as HTTP 401, so it
+ * must not enter the access-token refresh/session-expiry path.
+ */
+const isTransactionPinFailure = (error: any): boolean => {
+  if (error?.response?.status !== 401) return false;
+
+  const requestUrl = String(error.config?.url || "").toLowerCase();
+  const isTransactionRequest =
+    requestUrl.includes("/user/topup") || requestUrl.includes("/bills/pay");
+  if (!isTransactionRequest) return false;
+
+  const message = [
+    error.response?.data?.message,
+    error.response?.data?.error,
+  ]
+    .filter((value): value is string => typeof value === "string")
+    .join(" ")
+    .toLowerCase();
+
+  return message.includes("transaction pin") || message.includes("invalid pin");
+};
+
 const processQueue = (error: unknown | null) => {
   failedQueue.forEach(({ resolve, reject }) => {
     if (error) {
@@ -65,6 +89,13 @@ apiClient.interceptors.response.use(
     const originalRequest = error.config;
     
     console.log(`[api-client] Response error: ${error.response?.status} for ${originalRequest?.method?.toUpperCase()} ${originalRequest?.url}`);
+
+    // The purchase/bill-payment APIs use 401 for an incorrect transaction
+    // PIN. Preserve the authenticated session and let the purchase screen
+    // display the validation error so the user can try again.
+    if (isTransactionPinFailure(error)) {
+      return Promise.reject(error);
+    }
 
     if (error.response?.status === 401 && originalRequest?._retry) {
       // A request that is still unauthorized after a successful refresh is
