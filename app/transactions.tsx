@@ -295,7 +295,8 @@ export default function TransactionsScreen() {
       <FlatList
         data={filteredTransactions}
         renderItem={renderTransaction}
-        keyExtractor={(item, index) => `${item.id}-${index}`}
+        keyExtractor={(item) => item.id}
+        removeClippedSubviews={false}
         contentContainerStyle={[
           styles.listContent,
           filteredTransactions.length === 0 && styles.listContentEmpty,

@@ -5,13 +5,16 @@
  */
 
 import BottomSheet from "@gorhom/bottom-sheet";
+import { useFocusEffect } from "@react-navigation/native";
 import { Stack, useRouter } from "expo-router";
 import { ArrowLeft, Radio, Smile as SmileIcon, X } from "lucide-react-native";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  BackHandler,
   Dimensions,
   FlatList,
+  InteractionManager,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -74,6 +77,8 @@ export default function SmileScreen() {
 
   // Modals
   const [checkoutMode, setCheckoutMode] = useState<CheckoutMode>("checkout");
+  const checkoutModeRef = useRef(checkoutMode);
+  checkoutModeRef.current = checkoutMode;
   const [showPinModal, setShowPinModal] = useState(false);
   const [pendingPaymentData, setPendingPaymentData] = useState<any | null>(null);
   const [lastTransactionId, setLastTransactionId] = useState<string | null>(null);
@@ -86,11 +91,21 @@ export default function SmileScreen() {
   // Refs
   const checkoutSheetRef = useRef<BottomSheet>(null);
   const isMountedRef = useRef(true);
+  const navigateAfterSheetCloseRef = useRef(false);
+  const showPinAfterSheetCloseRef = useRef(false);
+  const clearProductAfterSheetCloseRef = useRef(false);
+  const hasNavigatedBackRef = useRef(false);
+  const isCheckoutSheetOpenRef = useRef(false);
+  const expandCheckoutSheet = useCallback(() => {
+    isCheckoutSheetOpenRef.current = true;
+    checkoutSheetRef.current?.expand();
+  }, []);
 
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      checkoutSheetRef.current?.close();
     };
   }, []);
 
@@ -126,13 +141,13 @@ export default function SmileScreen() {
         setLastTransactionId(transactionId);
         setLastErrorMessage(null);
         setCheckoutMode("success");
-        checkoutSheetRef.current?.expand();
+        expandCheckoutSheet();
       },
       onError: (error) => {
         if (!isMountedRef.current) return;
         setLastErrorMessage(error);
         setCheckoutMode("failed");
-        checkoutSheetRef.current?.expand();
+        expandCheckoutSheet();
       },
     });
 
@@ -235,10 +250,10 @@ export default function SmileScreen() {
     setCheckoutMode("checkout");
     setTimeout(() => {
       if (isMountedRef.current) {
-        checkoutSheetRef.current?.expand();
+        expandCheckoutSheet();
       }
     }, 50);
-  }, [isRecipientValid, selectedProduct]);
+  }, [expandCheckoutSheet, isRecipientValid, selectedProduct]);
 
   const handleConfirmPayment = useCallback(() => {
     if (!selectedProduct || !recipient.trim()) return;
@@ -256,8 +271,8 @@ export default function SmileScreen() {
       selectedOperatorCode: selectedCategory.toUpperCase(),
     });
     setPinError(undefined);
+    showPinAfterSheetCloseRef.current = true;
     checkoutSheetRef.current?.close();
-    setShowPinModal(true);
   }, [
     selectedProduct,
     recipient,
@@ -327,18 +342,63 @@ export default function SmileScreen() {
   }, []);
 
   const handleClose = useCallback(() => {
-    checkoutSheetRef.current?.close();
     if (checkoutMode === "success") {
-      setSelectedProduct(null);
+      clearProductAfterSheetCloseRef.current = true;
       const prefs = getAppPreferences();
       if (prefs.autoRedirectAfterPurchase) {
-        setTimeout(() => {
-          if (!isMountedRef.current) return;
-          router.back();
-        }, 300);
+        navigateAfterSheetCloseRef.current = true;
       }
     }
-  }, [checkoutMode, router]);
+    checkoutSheetRef.current?.close();
+  }, [checkoutMode]);
+
+  const handleSheetClose = useCallback(() => {
+    if (!isMountedRef.current) {
+      showPinAfterSheetCloseRef.current = false;
+      clearProductAfterSheetCloseRef.current = false;
+      navigateAfterSheetCloseRef.current = false;
+      return;
+    }
+    isCheckoutSheetOpenRef.current = false;
+    if (clearProductAfterSheetCloseRef.current) {
+      clearProductAfterSheetCloseRef.current = false;
+      setSelectedProduct(null);
+    }
+    if (showPinAfterSheetCloseRef.current) {
+      showPinAfterSheetCloseRef.current = false;
+      setShowPinModal(true);
+    }
+    if (!navigateAfterSheetCloseRef.current) return;
+    navigateAfterSheetCloseRef.current = false;
+    if (isMountedRef.current && !hasNavigatedBackRef.current) {
+      hasNavigatedBackRef.current = true;
+      InteractionManager.runAfterInteractions(() => {
+        if (isMountedRef.current) router.back();
+      });
+    }
+  }, [router]);
+
+  const handleBackNavigation = useCallback(() => {
+    if (isCheckoutSheetOpenRef.current) {
+      navigateAfterSheetCloseRef.current = checkoutModeRef.current === "success";
+      checkoutSheetRef.current?.close();
+      return true;
+    }
+    if (hasNavigatedBackRef.current) return true;
+    hasNavigatedBackRef.current = true;
+    router.back();
+    return true;
+  }, [router]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        handleBackNavigation
+      );
+      return () => subscription.remove();
+    }, [handleBackNavigation])
+  );
 
   const checkoutData: CheckoutData | null = selectedProduct
     ? (() => {
@@ -389,7 +449,7 @@ export default function SmileScreen() {
 
   const renderProductItem = useCallback(
     ({ item }: { item: Product }) => (
-      <View style={{ width: CARD_WIDTH }}>
+      <View collapsable={false} style={{ width: CARD_WIDTH }}>
         <ProductCard
           product={item}
           isSelected={selectedProductId === item.id}
@@ -416,7 +476,7 @@ export default function SmileScreen() {
       {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + 6 }]}>
         <TouchableOpacity
-          onPress={() => router.back()}
+          onPress={handleBackNavigation}
           style={styles.backButton}
           activeOpacity={0.7}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
@@ -539,7 +599,9 @@ export default function SmileScreen() {
               initialNumToRender={6}
               maxToRenderPerBatch={6}
               windowSize={3}
-              removeClippedSubviews={Platform.OS === "android"}
+              // Keep native children attached consistently during Fabric mounts.
+              // Android clipping can race navigation and re-parenting on some devices.
+              removeClippedSubviews={false}
             />
           )}
         </View>
@@ -613,6 +675,10 @@ export default function SmileScreen() {
         onConfirm={handleConfirmPayment}
         onRetry={handleRetry}
         onClose={handleClose}
+        onSheetClose={handleSheetClose}
+        onSheetChange={(index) => {
+          if (index >= 0) isCheckoutSheetOpenRef.current = true;
+        }}
         isLoading={isPaymentProcessing}
       />
 

@@ -1,4 +1,5 @@
 import BottomSheet, { BottomSheetView } from "@gorhom/bottom-sheet";
+import { useFocusEffect } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
 import { Stack, useRouter } from "expo-router";
 import {
@@ -13,6 +14,8 @@ import {
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  BackHandler,
+  InteractionManager,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -54,6 +57,23 @@ export function BillPaymentScreen({ categoryType }: BillPaymentScreenProps) {
   const router = useRouter();
   const checkoutSheetRef = useRef<BottomSheet>(null);
   const snapPoints = useMemo(() => ["58%"], []);
+  const isMountedRef = useRef(true);
+  const isCheckoutSheetOpenRef = useRef(false);
+  const navigateAfterSheetCloseRef = useRef(false);
+  const showPinAfterSheetCloseRef = useRef(false);
+  const hasNavigatedBackRef = useRef(false);
+  const expandCheckoutSheet = useCallback(() => {
+    isCheckoutSheetOpenRef.current = true;
+    checkoutSheetRef.current?.expand();
+  }, []);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      checkoutSheetRef.current?.close();
+    };
+  }, []);
 
   const isElectricity = categoryType === "electricity";
   const isEducation = categoryType === "education";
@@ -102,6 +122,7 @@ export function BillPaymentScreen({ categoryType }: BillPaymentScreenProps) {
   const { processPayment, submitPIN, isLoading: isPaymentProcessing } =
     useBillPaymentFlow({
       onSuccess: (transactionId, _paymentId, payment) => {
+        if (!isMountedRef.current) return;
         setLastTransactionId(transactionId);
         const tokenPayload = payment.tokenPayload || {};
         const token =
@@ -120,12 +141,13 @@ export function BillPaymentScreen({ categoryType }: BillPaymentScreenProps) {
         setLastToken(token ? String(token) : null);
         setLastErrorMessage(null);
         setCheckoutMode("success");
-        checkoutSheetRef.current?.expand();
+        expandCheckoutSheet();
       },
       onError: (error) => {
+        if (!isMountedRef.current) return;
         setLastErrorMessage(getUserFriendlyError(error));
         setCheckoutMode("failed");
-        checkoutSheetRef.current?.expand();
+        expandCheckoutSheet();
       },
     });
 
@@ -234,8 +256,8 @@ export function BillPaymentScreen({ categoryType }: BillPaymentScreenProps) {
     if (!canPay) return;
     setCheckoutMode("checkout");
     setLastErrorMessage(null);
-    checkoutSheetRef.current?.expand();
-  }, [canPay]);
+    expandCheckoutSheet();
+  }, [canPay, expandCheckoutSheet]);
 
   const buildPaymentData = useCallback(
     () => ({
@@ -272,9 +294,52 @@ export function BillPaymentScreen({ categoryType }: BillPaymentScreenProps) {
     const paymentData = buildPaymentData();
     setPendingPaymentData(paymentData);
     setPinError(undefined);
+    showPinAfterSheetCloseRef.current = true;
     checkoutSheetRef.current?.close();
-    setShowPinModal(true);
   }, [buildPaymentData]);
+
+  const handleSheetClose = useCallback(() => {
+    if (!isMountedRef.current) {
+      showPinAfterSheetCloseRef.current = false;
+      navigateAfterSheetCloseRef.current = false;
+      return;
+    }
+    isCheckoutSheetOpenRef.current = false;
+    setLastToken(null);
+    if (showPinAfterSheetCloseRef.current) {
+      showPinAfterSheetCloseRef.current = false;
+      setShowPinModal(true);
+    }
+    if (!navigateAfterSheetCloseRef.current) return;
+    navigateAfterSheetCloseRef.current = false;
+    if (isMountedRef.current && !hasNavigatedBackRef.current) {
+      hasNavigatedBackRef.current = true;
+      InteractionManager.runAfterInteractions(() => {
+        if (isMountedRef.current) router.back();
+      });
+    }
+  }, [router]);
+
+  const handleBackNavigation = useCallback(() => {
+    if (isCheckoutSheetOpenRef.current) {
+      checkoutSheetRef.current?.close();
+      return true;
+    }
+    if (hasNavigatedBackRef.current) return true;
+    hasNavigatedBackRef.current = true;
+    router.back();
+    return true;
+  }, [router]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        handleBackNavigation
+      );
+      return () => subscription.remove();
+    }, [handleBackNavigation])
+  );
 
   const handlePinSubmit = useCallback(
     async (pin: string) => {
@@ -386,8 +451,8 @@ export function BillPaymentScreen({ categoryType }: BillPaymentScreenProps) {
           <TouchableOpacity
             style={[styles.primaryButton, { backgroundColor: colors.primary }]}
             onPress={() => {
+              navigateAfterSheetCloseRef.current = true;
               checkoutSheetRef.current?.close();
-              router.back();
             }}
           >
             <Text style={[styles.primaryButtonText, { color: colors.primaryForeground }]}>
@@ -501,7 +566,7 @@ export function BillPaymentScreen({ categoryType }: BillPaymentScreenProps) {
         >
           <View style={styles.header}>
             <Pressable
-              onPress={() => router.back()}
+              onPress={handleBackNavigation}
               style={[styles.backButton, { backgroundColor: colors.card }]}
             >
               <ArrowLeft size={22} color={colors.foreground} />
@@ -824,9 +889,12 @@ export function BillPaymentScreen({ categoryType }: BillPaymentScreenProps) {
         enablePanDownToClose
         backgroundStyle={{ backgroundColor: colors.card }}
         handleIndicatorStyle={{ backgroundColor: colors.border }}
-        onClose={() => setLastToken(null)}
+        onChange={(index) => {
+          if (index >= 0) isCheckoutSheetOpenRef.current = true;
+        }}
+        onClose={handleSheetClose}
       >
-        <BottomSheetView style={styles.sheetView}>
+        <BottomSheetView collapsable={false} style={styles.sheetView}>
           {renderConfirmationContent()}
         </BottomSheetView>
       </BottomSheet>

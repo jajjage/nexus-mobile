@@ -105,6 +105,7 @@ export function PlanGrid({
         <View style={styles.filterContainer}>
           <FlatList
             data={visibleFilters}
+            removeClippedSubviews={false}
             renderItem={({ item }) => (
               <TouchableOpacity
                 style={[
@@ -157,7 +158,7 @@ export function PlanGrid({
         <FlatList
           data={filteredProducts}
           renderItem={({ item }) => (
-            <View style={styles.cardWrapper}>
+            <View collapsable={false} style={styles.cardWrapper}>
               <ProductCard
                 product={item}
                 isSelected={selectedProduct?.id === item.id}

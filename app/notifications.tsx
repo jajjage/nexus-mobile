@@ -226,6 +226,7 @@ export default function NotificationsScreen() {
         data={filteredNotifications}
         renderItem={renderNotification}
         keyExtractor={(item) => item.id}
+        removeClippedSubviews={false}
         contentContainerStyle={[
           styles.listContent,
           filteredNotifications.length === 0 && styles.listContentEmpty,

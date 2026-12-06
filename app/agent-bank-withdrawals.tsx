@@ -205,6 +205,7 @@ export default function AgentBankWithdrawalsScreen() {
         <FlatList
           data={requests}
           keyExtractor={(item) => item.id}
+          removeClippedSubviews={false}
           renderItem={renderItem}
           contentContainerStyle={{
             padding: 16,

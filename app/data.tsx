@@ -104,6 +104,8 @@ export function ProductPurchaseScreen({
 
   // Modals
   const [checkoutMode, setCheckoutMode] = useState<CheckoutMode>("checkout");
+  const checkoutModeRef = useRef(checkoutMode);
+  checkoutModeRef.current = checkoutMode;
   const [showPinModal, setShowPinModal] = useState(false);
   const [pendingPaymentData, setPendingPaymentData] = useState<any | null>(null);
   const [lastTransactionId, setLastTransactionId] = useState<string | null>(null);
@@ -117,8 +119,13 @@ export function ProductPurchaseScreen({
   const checkoutSheetRef = useRef<BottomSheet>(null);
   const isMountedRef = useRef(true);
   const navigateAfterSheetCloseRef = useRef(false);
+  const showPinAfterSheetCloseRef = useRef(false);
   const hasNavigatedBackRef = useRef(false);
-  const [isCheckoutSheetOpen, setIsCheckoutSheetOpen] = useState(false);
+  const isCheckoutSheetOpenRef = useRef(false);
+  const expandCheckoutSheet = useCallback(() => {
+    isCheckoutSheetOpenRef.current = true;
+    checkoutSheetRef.current?.expand();
+  }, []);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -161,7 +168,7 @@ export function ProductPurchaseScreen({
       setLastTransactionId(transactionId);
       setLastErrorMessage(null);
       setCheckoutMode("success");
-      checkoutSheetRef.current?.expand();
+      expandCheckoutSheet();
     },
     onError: (error) => {
       if (!isMountedRef.current) return;
@@ -173,7 +180,7 @@ export function ProductPurchaseScreen({
       }
       setLastErrorMessage(error);
       setCheckoutMode("failed");
-      checkoutSheetRef.current?.expand();
+      expandCheckoutSheet();
     },
   });
 
@@ -382,13 +389,12 @@ export function ProductPurchaseScreen({
     if (!isPhoneValid || !selectedNetwork || !selectedProduct) return;
     Keyboard.dismiss();
     setCheckoutMode("checkout");
-    setIsCheckoutSheetOpen(true);
     setTimeout(() => {
       if (isMountedRef.current) {
-        checkoutSheetRef.current?.expand();
+        expandCheckoutSheet();
       }
     }, 50);
-  }, [isPhoneValid, selectedNetwork, selectedProduct]);
+  }, [expandCheckoutSheet, isPhoneValid, selectedNetwork, selectedProduct]);
 
   // === PAYMENT WATERFALL ===
   const handleConfirmPayment = useCallback(() => {
@@ -407,8 +413,8 @@ export function ProductPurchaseScreen({
       selectedOperatorCode: selectedNetwork?.toUpperCase(),
     });
     setPinError(undefined);
+    showPinAfterSheetCloseRef.current = true;
     checkoutSheetRef.current?.close();
-    setShowPinModal(true);
   }, [selectedProduct, normalizedPhone, useCashback, cashbackBalance, markupMap, isAutoDetectionEnabled, selectedNetwork]);
 
   const handlePinSubmit = useCallback(
@@ -474,7 +480,16 @@ export function ProductPurchaseScreen({
   }, [checkoutMode]);
 
   const handleSheetClose = useCallback(() => {
-    setIsCheckoutSheetOpen(false);
+    if (!isMountedRef.current) {
+      showPinAfterSheetCloseRef.current = false;
+      navigateAfterSheetCloseRef.current = false;
+      return;
+    }
+    isCheckoutSheetOpenRef.current = false;
+    if (showPinAfterSheetCloseRef.current) {
+      showPinAfterSheetCloseRef.current = false;
+      setShowPinModal(true);
+    }
     if (!navigateAfterSheetCloseRef.current) return;
     navigateAfterSheetCloseRef.current = false;
     if (isMountedRef.current && !hasNavigatedBackRef.current) {
@@ -491,8 +506,8 @@ export function ProductPurchaseScreen({
   // removed. Unmounting BottomSheet while it is still animating can leave
   // Fabric/native Android with a child view attached to the old parent.
   const handleBackNavigation = useCallback(() => {
-    if (isCheckoutSheetOpen) {
-      navigateAfterSheetCloseRef.current = checkoutMode === "success";
+    if (isCheckoutSheetOpenRef.current) {
+      navigateAfterSheetCloseRef.current = checkoutModeRef.current === "success";
       checkoutSheetRef.current?.close();
       return true;
     }
@@ -501,7 +516,7 @@ export function ProductPurchaseScreen({
     hasNavigatedBackRef.current = true;
     router.back();
     return true;
-  }, [checkoutMode, isCheckoutSheetOpen, router]);
+  }, [router]);
 
   useFocusEffect(
     useCallback(() => {
@@ -800,7 +815,9 @@ export function ProductPurchaseScreen({
         onRetry={handleRetry}
         onClose={handleClose}
         onSheetClose={handleSheetClose}
-        onSheetChange={(index) => setIsCheckoutSheetOpen(index >= 0)}
+        onSheetChange={(index) => {
+          if (index >= 0) isCheckoutSheetOpenRef.current = true;
+        }}
         isLoading={isPaymentProcessing}
       />
 

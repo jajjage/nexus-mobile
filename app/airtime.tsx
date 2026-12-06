@@ -9,11 +9,14 @@
  */
 
 import BottomSheet from "@gorhom/bottom-sheet";
+import { useFocusEffect } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
 import { Stack, useRouter } from "expo-router";
 import { ArrowLeft } from "lucide-react-native";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  BackHandler,
+  InteractionManager,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -68,6 +71,8 @@ export default function AirtimeScreen() {
   
   // Modals & Flows
   const [checkoutMode, setCheckoutMode] = useState<CheckoutMode>("checkout");
+  const checkoutModeRef = useRef(checkoutMode);
+  checkoutModeRef.current = checkoutMode;
   const [showPinModal, setShowPinModal] = useState(false);
   const [pendingPaymentData, setPendingPaymentData] = useState<any | null>(null);
   const [lastTransactionId, setLastTransactionId] = useState<string | null>(null);
@@ -77,6 +82,15 @@ export default function AirtimeScreen() {
 
   const checkoutSheetRef = useRef<BottomSheet>(null);
   const isMountedRef = useRef(true);
+  const navigateAfterSheetCloseRef = useRef<"back" | "home" | null>(null);
+  const showPinAfterSheetCloseRef = useRef(false);
+  const clearAmountAfterSheetCloseRef = useRef(false);
+  const hasNavigatedBackRef = useRef(false);
+  const isCheckoutSheetOpenRef = useRef(false);
+  const expandCheckoutSheet = useCallback(() => {
+    isCheckoutSheetOpenRef.current = true;
+    checkoutSheetRef.current?.expand();
+  }, []);
 
   // Cleanup: close BottomSheet before unmount to prevent Android
   // NullPointerException in ViewGroup.dispatchGetDisplayList()
@@ -109,13 +123,13 @@ export default function AirtimeScreen() {
       setLastTransactionId(transactionId);
       setLastErrorMessage(null);
       setCheckoutMode("success");
-      checkoutSheetRef.current?.expand();
+      expandCheckoutSheet();
     },
     onError: (error) => {
       if (!isMountedRef.current) return;
       setLastErrorMessage(error);
       setCheckoutMode("failed");
-      checkoutSheetRef.current?.expand();
+      expandCheckoutSheet();
     },
   });
 
@@ -226,8 +240,8 @@ export default function AirtimeScreen() {
     if (!isPhoneValid || !isAmountValid || !selectedProduct) return;
     Haptics.selectionAsync();
     setCheckoutMode("checkout");
-    checkoutSheetRef.current?.expand();
-  }, [isPhoneValid, isAmountValid, selectedProduct]);
+    expandCheckoutSheet();
+  }, [expandCheckoutSheet, isPhoneValid, isAmountValid, selectedProduct]);
 
   // === PAYMENT CONFIRMATION ===
   const handleConfirmPayment = useCallback(() => {
@@ -244,8 +258,8 @@ export default function AirtimeScreen() {
       selectedOperatorCode,
     });
     setPinError(undefined);
+    showPinAfterSheetCloseRef.current = true;
     checkoutSheetRef.current?.close();
-    setShowPinModal(true);
   }, [selectedProduct, normalizedPhone, useCashback, cashbackBalance, isAutoDetectionEnabled, selectedOperatorCode]);
 
   const handlePinSubmit = useCallback(async (pin: string) => {
@@ -283,21 +297,67 @@ export default function AirtimeScreen() {
   }, [pendingPaymentData, processPayment]);
 
   const handleClose = useCallback(() => {
-    checkoutSheetRef.current?.close();
     if (checkoutMode === "success") {
-      setAmount("");
+      clearAmountAfterSheetCloseRef.current = true;
       // setPhoneNumber(""); // Keep phone number for convenience
       const prefs = require("@/hooks/useAppPreferences").getAppPreferences();
       if (prefs.autoRedirectAfterPurchase) {
-        setTimeout(() => {
-          if (!isMountedRef.current) return;
-          // Use replace instead of push to remove the airtime screen from the
-          // navigation stack, preventing orphaned native views
-          router.replace("/(tabs)");
-        }, 400);
+        navigateAfterSheetCloseRef.current = "home";
       }
     }
-  }, [checkoutMode, router]);
+    checkoutSheetRef.current?.close();
+  }, [checkoutMode]);
+
+  const handleSheetClose = useCallback(() => {
+    if (!isMountedRef.current) {
+      showPinAfterSheetCloseRef.current = false;
+      clearAmountAfterSheetCloseRef.current = false;
+      navigateAfterSheetCloseRef.current = null;
+      return;
+    }
+    isCheckoutSheetOpenRef.current = false;
+    if (clearAmountAfterSheetCloseRef.current) {
+      clearAmountAfterSheetCloseRef.current = false;
+      setAmount("");
+    }
+    if (showPinAfterSheetCloseRef.current) {
+      showPinAfterSheetCloseRef.current = false;
+      setShowPinModal(true);
+    }
+    const destination = navigateAfterSheetCloseRef.current;
+    if (!destination) return;
+    navigateAfterSheetCloseRef.current = null;
+    if (!isMountedRef.current || hasNavigatedBackRef.current) return;
+    hasNavigatedBackRef.current = true;
+    InteractionManager.runAfterInteractions(() => {
+      if (!isMountedRef.current) return;
+      if (destination === "home") router.replace("/(tabs)");
+      else router.back();
+    });
+  }, [router]);
+
+  const handleBackNavigation = useCallback(() => {
+    if (isCheckoutSheetOpenRef.current) {
+      navigateAfterSheetCloseRef.current =
+        checkoutModeRef.current === "success" ? "back" : null;
+      checkoutSheetRef.current?.close();
+      return true;
+    }
+    if (hasNavigatedBackRef.current) return true;
+    hasNavigatedBackRef.current = true;
+    router.back();
+    return true;
+  }, [router]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        handleBackNavigation
+      );
+      return () => subscription.remove();
+    }, [handleBackNavigation])
+  );
 
   const handleRetry = useCallback(() => {
     // Wait for animation to complete before state change
@@ -338,13 +398,7 @@ export default function AirtimeScreen() {
           headerLeft: () => (
             <TouchableOpacity
               onPress={() => {
-                // Close bottom sheet first to prevent Android view hierarchy crash
-                checkoutSheetRef.current?.close();
-                setTimeout(() => {
-                  if (isMountedRef.current) {
-                    router.back();
-                  }
-                }, 350);
+                handleBackNavigation();
               }}
               style={styles.backButton}
             >
@@ -484,6 +538,10 @@ export default function AirtimeScreen() {
         onConfirm={handleConfirmPayment}
         onRetry={handleRetry}
         onClose={handleClose}
+        onSheetClose={handleSheetClose}
+        onSheetChange={(index) => {
+          if (index >= 0) isCheckoutSheetOpenRef.current = true;
+        }}
         isLoading={isTopupPending}
       />
 
