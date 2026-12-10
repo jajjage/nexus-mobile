@@ -67,7 +67,7 @@ type RegisterFormData = z.infer<typeof registerSchema>;
 
 export default function RegisterScreen() {
   const params = useLocalSearchParams<{ agentCode?: string; code?: string }>();
-  const { mutate: register, isPending, errorMessage, reset } = useRegister();
+  const { mutate: register, isPending, isNavigating, errorMessage, reset } = useRegister();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agentCodeFromUrl, setAgentCodeFromUrl] = useState<string | undefined>(undefined);
@@ -152,7 +152,8 @@ export default function RegisterScreen() {
   const hasKnownInvalidAgentCode =
     !!agentCodeFromUrl && validationResult?.valid === false;
   
-  const canSubmit = isValid && !isPending && !isValidating;
+  const isBusy = isPending || isNavigating;
+  const canSubmit = isValid && !isBusy && !isValidating;
 
   const onSubmit = async (data: RegisterFormData) => {
     const normalizedAgentCode = data.agentCode?.trim().toUpperCase();
@@ -507,7 +508,7 @@ export default function RegisterScreen() {
                   isDisabled={!canSubmit}
                   className={`mt-2 rounded-xl bg-primary-500 ${!canSubmit ? 'opacity-60' : ''}`}
                 >
-                  {isPending ? (
+                  {isBusy ? (
                     <ButtonSpinner color="white" />
                   ) : (
                     <ButtonText className="text-white">

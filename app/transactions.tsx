@@ -296,7 +296,6 @@ export default function TransactionsScreen() {
         data={filteredTransactions}
         renderItem={renderTransaction}
         keyExtractor={(item) => item.id}
-        removeClippedSubviews={false}
         contentContainerStyle={[
           styles.listContent,
           filteredTransactions.length === 0 && styles.listContentEmpty,

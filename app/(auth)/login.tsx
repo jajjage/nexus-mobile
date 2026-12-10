@@ -54,7 +54,7 @@ const loginSchema = z.object({
 type LoginFormData = z.infer<typeof loginSchema>;
 
 export default function LoginScreen() {
-  const { mutate: login, isPending, errorMessage, reset } = useLogin();
+  const { mutate: login, isPending, isNavigating, errorMessage, reset } = useLogin();
   const [showPassword, setShowPassword] = useState(false);
   const [showTwoFactor, setShowTwoFactor] = useState(false);
 
@@ -76,7 +76,8 @@ export default function LoginScreen() {
   const credentials = watch("credentials");
   const password = watch("password");
   const isFormFilled = credentials.length > 0 && password.length > 0;
-  const canSubmit = isValid && isFormFilled && !isPending;
+  const isBusy = isPending || isNavigating;
+  const canSubmit = isValid && isFormFilled && !isBusy;
 
   const onSubmit = (data: LoginFormData) => {
     const isEmail = data.credentials.includes("@");
@@ -268,7 +269,7 @@ export default function LoginScreen() {
                   isDisabled={!canSubmit}
                   className={`mt-2 rounded-xl bg-primary-500 ${!canSubmit ? 'opacity-60' : ''}`}
                 >
-                  {isPending ? (
+                  {isBusy ? (
                     <ButtonSpinner color="white" />
                   ) : (
                     <ButtonText className="text-white">

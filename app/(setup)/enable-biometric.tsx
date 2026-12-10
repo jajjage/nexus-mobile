@@ -7,7 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '@react-navigation/native';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { AlertCircle, CheckCircle2, Fingerprint, ScanFace } from 'lucide-react-native';
+import { AlertCircle, Fingerprint, ScanFace } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -20,7 +20,8 @@ export default function EnableBiometricScreen() {
   const { updateUser, user, setIsLocalBiometricSetup } = useAuthContext();
   const queryClient = useQueryClient();
   
-  const [state, setState] = useState<'checking' | 'ready' | 'success' | 'error'>('checking');
+  const [state, setState] = useState<'checking' | 'ready' | 'error'>('checking');
+  const [isLeaving, setIsLeaving] = useState(false);
 
   // Check device support on mount
   useEffect(() => {
@@ -45,6 +46,8 @@ export default function EnableBiometricScreen() {
   }, []);
 
   const handleEnable = async () => {
+    if (isLeaving) return;
+    setIsLeaving(true);
     try {
       console.log('[EnableBiometric] Starting enrollment');
       const result = await registerBiometric();
@@ -74,24 +77,27 @@ export default function EnableBiometricScreen() {
         await AsyncStorage.setItem('biometric_setup_completed', 'true');
         setIsLocalBiometricSetup(true);
         
-        setState('success');
         // Redirect directly to dashboard - all setup is complete
         console.log('[EnableBiometric] Redirecting directly to dashboard');
         router.replace('/(tabs)');
       } else {
+        setIsLeaving(false);
         setState('error');
         Alert.alert('Enrollment Failed', result.message);
       }
     } catch (err: any) {
       console.error('[EnableBiometric] Enrollment error:', err);
+      setIsLeaving(false);
       setState('error');
       Alert.alert('Error', err.message || 'Biometric enrollment failed');
     }
   };
 
   const handleSkip = async () => {
+    if (isLeaving) return;
     try {
       console.log('[EnableBiometric] User skipped biometric');
+      setIsLeaving(true);
       
       // Invalidate queries to ensure we have fresh data
       console.log('[EnableBiometric] ID:SKIP Invalidating user query...');
@@ -161,28 +167,6 @@ export default function EnableBiometricScreen() {
     );
   }
 
-  if (state === 'success') {
-    return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
-        <View style={{ flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center' }}>
-          <View style={{ marginBottom: 24, width: 80, height: 80, borderRadius: 40, backgroundColor: 'rgba(76, 175, 80, 0.1)', justifyContent: 'center', alignItems: 'center' }}>
-            <CheckCircle2 size={40} color="#4CAF50" />
-          </View>
-          
-          <Text style={{ fontSize: 20, fontWeight: 'bold', color: theme.colors.text, marginBottom: 12, textAlign: 'center' }}>
-            Biometric Enabled!
-          </Text>
-          <Text style={{ color: theme.colors.text, marginBottom: 32, textAlign: 'center', opacity: 0.7 }}>
-            Your {label} has been successfully set up. You can now use it to unlock your app and verify transactions.
-          </Text>
-          
-          <ActivityIndicator size="small" color={theme.colors.primary} />
-          <Text style={{ color: theme.colors.text, marginTop: 16, opacity: 0.6 }}>Redirecting...</Text>
-        </View>
-      </SafeAreaView>
-    );
-  }
-
   if (state === 'error') {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
@@ -201,17 +185,17 @@ export default function EnableBiometricScreen() {
           <View style={{ flexDirection: 'row', gap: 12, width: '100%' }}>
             <TouchableOpacity
               onPress={handleEnable}
-              disabled={isEnrolling}
+              disabled={isEnrolling || isLeaving}
               style={{
                 flex: 1,
                 backgroundColor: theme.colors.primary,
                 paddingVertical: 14,
                 borderRadius: 8,
                 alignItems: 'center',
-                opacity: isEnrolling ? 0.5 : 1,
+                opacity: isEnrolling || isLeaving ? 0.5 : 1,
               }}
             >
-              {isEnrolling ? (
+              {isEnrolling || isLeaving ? (
                 <ActivityIndicator size="small" color="#FFFDF7" />
               ) : (
                 <Text style={{ color: '#FFFDF7', fontSize: 14, fontWeight: '600' }}>Try Again</Text>
@@ -220,6 +204,7 @@ export default function EnableBiometricScreen() {
             
             <TouchableOpacity
               onPress={handleSkip}
+              disabled={isLeaving}
               style={{
                 flex: 1,
                 backgroundColor: theme.colors.border,
@@ -257,7 +242,7 @@ export default function EnableBiometricScreen() {
         
         <TouchableOpacity
           onPress={handleEnable}
-          disabled={isEnrolling}
+          disabled={isEnrolling || isLeaving}
           style={{
             backgroundColor: theme.colors.primary,
             paddingVertical: 16,
@@ -265,10 +250,10 @@ export default function EnableBiometricScreen() {
             alignItems: 'center',
             width: '100%',
             marginBottom: 16,
-            opacity: isEnrolling ? 0.6 : 1,
+            opacity: isEnrolling || isLeaving ? 0.6 : 1,
           }}
         >
-          {isEnrolling ? (
+          {isEnrolling || isLeaving ? (
             <ActivityIndicator size="small" color="#FFFDF7" />
           ) : (
             <Text style={{ color: '#FFFDF7', fontWeight: '600', fontSize: 16 }}>Enable {label}</Text>
@@ -277,12 +262,12 @@ export default function EnableBiometricScreen() {
 
         <TouchableOpacity
           onPress={handleSkip}
-          disabled={isEnrolling}
+          disabled={isEnrolling || isLeaving}
           style={{
             paddingVertical: 16,
             alignItems: 'center',
             width: '100%',
-            opacity: isEnrolling ? 0.5 : 1,
+            opacity: isEnrolling || isLeaving ? 0.5 : 1,
           }}
         >
           <Text style={{ color: theme.colors.text, fontSize: 16, opacity: 0.7 }}>Skip for now</Text>

@@ -7,7 +7,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function SetPinScreen() {
   const [pin, setPin] = useState('');
+  const [isLeaving, setIsLeaving] = useState(false);
   const setPinMutation = useSetPin();
+  const isBusy = setPinMutation.isPending || isLeaving;
 
   const handleSetPin = async () => {
     if (pin.length !== 4) return;
@@ -15,6 +17,7 @@ export default function SetPinScreen() {
     try {
       await setPinMutation.mutateAsync({ pin });
       // Redirect to setup index to determine next step
+      setIsLeaving(true);
       router.replace('/(setup)');
     } catch (error) {
       // Error handled in hook toast
@@ -47,12 +50,12 @@ export default function SetPinScreen() {
           secureTextEntry
           value={pin}
           onChangeText={setPin}
-          editable={!setPinMutation.isPending}
+          editable={!isBusy}
         />
 
         <TouchableOpacity
           onPress={handleSetPin}
-          disabled={pin.length !== 4 || setPinMutation.isPending}
+          disabled={pin.length !== 4 || isBusy}
           style={{
             backgroundColor: pin.length === 4 ? '#E69E19' : '#D4DADC',
             paddingVertical: 16,
@@ -63,7 +66,7 @@ export default function SetPinScreen() {
             gap: 8
           }}
         >
-          {setPinMutation.isPending ? (
+          {isBusy ? (
             <ActivityIndicator color="#FFFFFF" />
           ) : (
             <>

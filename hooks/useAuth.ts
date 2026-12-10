@@ -136,6 +136,7 @@ export function useAuth() {
 export function useLogin() {
   const { setUser, setIsLoading, clearSessionExpired } = useAuthContext();
   const queryClient = useQueryClient();
+  const [isNavigating, setIsNavigating] = useState(false);
 
   const mutation = useMutation({
     onMutate: () => {
@@ -215,6 +216,7 @@ export function useLogin() {
           description: "Login successful",
         });
         
+        setIsNavigating(true);
         router.replace("/(tabs)");
       } catch (error: any) {
         const status = error?.response?.status;
@@ -237,6 +239,7 @@ export function useLogin() {
           toast.success("Welcome back! 👋", {
             description: "Login successful",
           });
+          setIsNavigating(true);
           router.replace("/(tabs)");
         } else {
           toast.error("Login Failed", { description: message });
@@ -264,6 +267,7 @@ export function useLogin() {
 
   return {
     ...mutation,
+    isNavigating,
     errorMessage,
   };
 }
@@ -299,6 +303,7 @@ export function useLogout() {
 // ============================================================================
 
 export function useRegister() {
+  const [isNavigating, setIsNavigating] = useState(false);
   const mutation = useMutation({
     mutationFn: (data: RegisterRequest) => authService.register(data),
     onSuccess: () => {
@@ -306,6 +311,7 @@ export function useRegister() {
       toast.success("Account Created! 🎉", {
         description: "Please login with your credentials",
       });
+      setIsNavigating(true);
       router.replace("/(auth)/login");
     },
     onError: (error: AxiosError<any>) => {
@@ -323,6 +329,7 @@ export function useRegister() {
 
   return {
     ...mutation,
+    isNavigating,
     errorMessage,
   };
 }

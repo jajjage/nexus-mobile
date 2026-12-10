@@ -599,9 +599,6 @@ export default function SmileScreen() {
               initialNumToRender={6}
               maxToRenderPerBatch={6}
               windowSize={3}
-              // Keep native children attached consistently during Fabric mounts.
-              // Android clipping can race navigation and re-parenting on some devices.
-              removeClippedSubviews={false}
             />
           )}
         </View>

@@ -162,7 +162,6 @@ export default function AgentCustomersScreen() {
         <FlatList
           data={customers}
           keyExtractor={(item) => item.linkId || item.customerId}
-          removeClippedSubviews={false}
           renderItem={renderCustomer}
           contentContainerStyle={{
             padding: 16,

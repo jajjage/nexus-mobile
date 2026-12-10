@@ -454,7 +454,6 @@ function ReferralsTable() {
       <FlatList
         data={referrals}
         keyExtractor={(item) => item.referralId}
-        removeClippedSubviews={false}
         renderItem={renderItem}
         scrollEnabled={false}
       />

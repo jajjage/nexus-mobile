@@ -7,7 +7,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function SetPasscodeScreen() {
   const [passcode, setPasscode] = useState('');
+  const [isLeaving, setIsLeaving] = useState(false);
   const setPasscodeMutation = useSetPasscode();
+  const isBusy = setPasscodeMutation.isPending || isLeaving;
 
   const handleSetPasscode = async () => {
     if (passcode.length !== 6) return;
@@ -15,6 +17,7 @@ export default function SetPasscodeScreen() {
     try {
       await setPasscodeMutation.mutateAsync({ passcode });
       // Redirect to setup index to determine next step
+      setIsLeaving(true);
       router.replace('/(setup)');
     } catch (error) {
        console.log('Error setting passcode', error);
@@ -46,12 +49,12 @@ export default function SetPasscodeScreen() {
           secureTextEntry
           value={passcode}
           onChangeText={setPasscode}
-          editable={!setPasscodeMutation.isPending}
+          editable={!isBusy}
         />
 
         <TouchableOpacity
           onPress={handleSetPasscode}
-          disabled={passcode.length !== 6 || setPasscodeMutation.isPending}
+          disabled={passcode.length !== 6 || isBusy}
           style={{
             backgroundColor: passcode.length === 6 ? '#E69E19' : '#D4DADC',
             paddingVertical: 16,
@@ -62,7 +65,7 @@ export default function SetPasscodeScreen() {
             gap: 8
           }}
         >
-          {setPasscodeMutation.isPending ? (
+          {isBusy ? (
             <ActivityIndicator color="#FFFFFF" />
           ) : (
             <>

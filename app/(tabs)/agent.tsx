@@ -925,7 +925,6 @@ function CommissionsSection() {
           <FlatList
             data={commissions}
             keyExtractor={(item) => item.commissionId}
-            removeClippedSubviews={false}
             renderItem={renderItem}
             scrollEnabled={false}
           />
@@ -1062,7 +1061,6 @@ function CustomersSection() {
           <FlatList
             data={customers}
             keyExtractor={(item) => item.linkId || item.customerId}
-            removeClippedSubviews={false}
             renderItem={renderItem}
             scrollEnabled={false}
           />

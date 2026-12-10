@@ -105,7 +105,6 @@ export function PlanGrid({
         <View style={styles.filterContainer}>
           <FlatList
             data={visibleFilters}
-            removeClippedSubviews={false}
             renderItem={({ item }) => (
               <TouchableOpacity
                 style={[
