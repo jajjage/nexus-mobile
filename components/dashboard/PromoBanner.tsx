@@ -2,12 +2,7 @@
 // Following HOME_PAGE_GUIDE.md specifications
 import { useTheme } from "@/context/ThemeContext";
 import React from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 interface PromoBannerProps {
   variant: "savings" | "cashback";
@@ -16,7 +11,7 @@ interface PromoBannerProps {
 
 export function PromoBanner({ variant, onPress }: PromoBannerProps) {
   const { colors, isDark } = useTheme();
-  
+
   const config = {
     savings: {
       title: "Save & Secure",
@@ -34,12 +29,15 @@ export function PromoBanner({ variant, onPress }: PromoBannerProps) {
     },
   };
 
-  const { title, description, buttonText, backgroundColor, accentColor } = config[variant];
+  const { title, description, buttonText, backgroundColor, accentColor } =
+    config[variant];
 
   return (
     <View style={[styles.container, { backgroundColor }]}>
       <Text style={[styles.title, { color: accentColor }]}>{title}</Text>
-      <Text style={[styles.description, { color: colors.textSecondary }]}>{description}</Text>
+      <Text style={[styles.description, { color: colors.textSecondary }]}>
+        {description}
+      </Text>
       <Pressable
         style={[styles.button, { backgroundColor: accentColor }]}
         onPress={onPress}
@@ -53,30 +51,30 @@ export function PromoBanner({ variant, onPress }: PromoBannerProps) {
 const styles = StyleSheet.create({
   container: {
     marginHorizontal: 16,
-    marginVertical: 8,
-    borderRadius: 16,
-    padding: 20,
+    marginVertical: 5,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
   title: {
-    fontSize: 18,
+    fontSize: 15,
     fontWeight: "700",
-    marginBottom: 4,
+    marginBottom: 3,
   },
   description: {
-    fontSize: 14,
-    marginBottom: 16,
-    lineHeight: 20,
+    fontSize: 12,
+    marginBottom: 10,
+    lineHeight: 16,
   },
   button: {
     alignSelf: "flex-start",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 7,
   },
   buttonText: {
     color: "#FFFFFF",
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "600",
   },
 });
-
