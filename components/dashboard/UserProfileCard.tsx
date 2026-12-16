@@ -4,14 +4,7 @@ import { useTheme } from "@/context/ThemeContext";
 import * as Clipboard from "expo-clipboard";
 import { ChevronDown, Copy } from "lucide-react-native";
 import React from "react";
-import {
-    Alert,
-    Image,
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
-} from "react-native";
+import { Alert, Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 interface UserProfileCardProps {
   initials: string;
@@ -19,9 +12,13 @@ interface UserProfileCardProps {
   phoneNumber: string;
 }
 
-export function UserProfileCard({ initials, fullName, phoneNumber }: UserProfileCardProps) {
+export function UserProfileCard({
+  initials,
+  fullName,
+  phoneNumber,
+}: UserProfileCardProps) {
   const { colors } = useTheme();
-  
+
   const handleCopyPhone = async () => {
     await Clipboard.setStringAsync(phoneNumber);
     Alert.alert("Copied", "Phone number copied to clipboard");
@@ -30,8 +27,10 @@ export function UserProfileCard({ initials, fullName, phoneNumber }: UserProfile
   return (
     <View style={[styles.container, { backgroundColor: colors.card }]}>
       {/* Logo Avatar */}
-      <View style={[styles.avatarContainer, { backgroundColor: colors.background }]}>
-        <Image 
+      <View
+        style={[styles.avatarContainer, { backgroundColor: colors.background }]}
+      >
+        <Image
           source={require("@/assets/images/logo-3.png")}
           style={styles.logo}
           resizeMode="contain"
@@ -40,12 +39,16 @@ export function UserProfileCard({ initials, fullName, phoneNumber }: UserProfile
 
       {/* User Info */}
       <View style={styles.userInfo}>
-        <Text style={[styles.userName, { color: colors.foreground }]}>{fullName}</Text>
+        <Text style={[styles.userName, { color: colors.foreground }]}>
+          {fullName}
+        </Text>
       </View>
 
       {/* Phone Number with Copy */}
       <View style={styles.phoneSection}>
-        <Text style={[styles.phoneNumber, { color: colors.textSecondary }]}>{phoneNumber}</Text>
+        <Text style={[styles.phoneNumber, { color: colors.textSecondary }]}>
+          {phoneNumber}
+        </Text>
         <Pressable style={styles.dropdownIcon}>
           <ChevronDown size={16} color={colors.textSecondary} />
         </Pressable>
@@ -62,30 +65,30 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 8,
-    paddingVertical: 8,
+    paddingVertical: 6,
     marginRight: 15,
     marginLeft: 15,
-    marginBottom: 8,
-    borderRadius: 35,
+    marginBottom: 6,
+    borderRadius: 18,
   },
   avatarContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 38,
+    height: 38,
+    borderRadius: 13,
     justifyContent: "center",
     alignItems: "center",
-    marginRight: 12,
+    marginRight: 9,
     overflow: "hidden",
   },
   logo: {
-    width: 40,
-    height: 40,
+    width: 32,
+    height: 32,
   },
   userInfo: {
     flex: 1,
   },
   userName: {
-    fontSize: 15,
+    fontSize: 13,
     fontWeight: "700",
   },
   phoneSection: {
@@ -94,10 +97,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   phoneNumber: {
-    fontSize: 13,
+    fontSize: 11,
   },
   dropdownIcon: {
     padding: 2,
   },
 });
-

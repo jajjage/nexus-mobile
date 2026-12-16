@@ -1,15 +1,15 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
-    BalanceCard,
-    DashboardAnnouncementBanner,
-    DashboardAnnouncementModal,
-    HeaderBar,
-    NotificationBanner,
-    PromoBanner,
-    QuickActions,
-    RecentTransactions,
-    ResellerBanner,
-    UserProfileCard
+  BalanceCard,
+  DashboardAnnouncementBanner,
+  DashboardAnnouncementModal,
+  HeaderBar,
+  NotificationBanner,
+  PromoBanner,
+  QuickActions,
+  RecentTransactions,
+  ResellerBanner,
+  UserProfileCard,
 } from "@/components/dashboard";
 import { AddMoneyModal } from "@/components/dashboard/AddMoneyModal";
 import { useTheme } from "@/context/ThemeContext";
@@ -23,15 +23,21 @@ import { useUnreadNotificationCount } from "@/hooks/useUnreadNotificationCount";
 import { useRecentTransactions } from "@/hooks/useWallet";
 import { useWalletBalance } from "@/hooks/useWalletBalance";
 import {
-    getTransactionSubtitle,
-    getTransactionTitle,
-    isDataTransaction,
+  getTransactionSubtitle,
+  getTransactionTitle,
+  isDataTransaction,
 } from "@/lib/transactionUtils";
 import { categoryService } from "@/services/category.service";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
-import { InteractionManager, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import {
+  InteractionManager,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const ANNOUNCEMENT_MODAL_INTERVAL = 24 * 60 * 60 * 1000; // 24 hours
@@ -42,11 +48,13 @@ export default function HomeScreen() {
   const { user, refetch: refetchUser } = useAuth();
   const { colors, isDark } = useTheme();
   const { isBalanceVisible, toggleBalanceVisibility } = useBalanceVisibility();
-  
+
   // Custom hooks
   const { balance, refetch: refetchBalance } = useWalletBalance();
-  const { data: transactions = [], refetch: refetchTransactions } = useRecentTransactions();
-  const { count: unreadNotificationCount, refetch: refetchNotifications } = useUnreadNotificationCount();
+  const { data: transactions = [], refetch: refetchTransactions } =
+    useRecentTransactions();
+  const { count: unreadNotificationCount, refetch: refetchNotifications } =
+    useUnreadNotificationCount();
   const {
     data: dashboardAnnouncement,
     error: dashboardAnnouncementError,
@@ -109,7 +117,9 @@ export default function HomeScreen() {
 
       if (
         isMounted &&
-        (!lastShownAt || Number.isNaN(elapsed) || elapsed >= ANNOUNCEMENT_MODAL_INTERVAL)
+        (!lastShownAt ||
+          Number.isNaN(elapsed) ||
+          elapsed >= ANNOUNCEMENT_MODAL_INTERVAL)
       ) {
         InteractionManager.runAfterInteractions(() => {
           if (isMounted) {
@@ -158,18 +168,26 @@ export default function HomeScreen() {
   ]);
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top, backgroundColor: isDark ? colors.background : "#EFF1F2" }]}>
-      <ScrollView 
+    <View
+      style={[
+        styles.container,
+        {
+          paddingTop: insets.top,
+          backgroundColor: isDark ? colors.background : "#EFF1F2",
+        },
+      ]}
+    >
+      <ScrollView
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
         refreshControl={
-            <RefreshControl 
-                refreshing={refreshing} 
-                onRefresh={onRefresh} 
-                colors={[colors.primary]}
-                tintColor={colors.primary}
-            />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[colors.primary]}
+            tintColor={colors.primary}
+          />
         }
       >
         {/* Header Bar */}
@@ -177,7 +195,7 @@ export default function HomeScreen() {
           userInitials={userInitials}
           onGiftPress={() => {}}
           onThemeToggle={() => {}}
-          onNotificationsPress={() => router.push('/notifications')}
+          onNotificationsPress={() => router.push("/notifications")}
           notificationCount={unreadNotificationCount}
         />
 
@@ -199,67 +217,90 @@ export default function HomeScreen() {
         )}
 
         {/* Balance Card + Transaction History (connected) */}
-        <View style={styles.balanceSection}>
+        <View
+          style={[
+            styles.balanceSection,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
           <BalanceCard
             balance={balance}
             onAddMoney={() => setShowAddMoney(true)}
             isBalanceVisible={isBalanceVisible}
             onToggleBalance={toggleBalanceVisibility}
-            virtualAccountNumber={user?.virtualAccountNumber || user?.virtualAccounts?.[0]?.accountNumber}
-            virtualAccountBankName={user?.virtualAccountBankName || user?.virtualAccounts?.[0]?.bankName || undefined}
-            virtualAccountName={user?.virtualAccountAccountName || user?.virtualAccounts?.[0]?.accountName || user?.fullName}
+            virtualAccountNumber={
+              user?.virtualAccountNumber ||
+              user?.virtualAccounts?.[0]?.accountNumber
+            }
+            virtualAccountBankName={
+              user?.virtualAccountBankName ||
+              user?.virtualAccounts?.[0]?.bankName ||
+              undefined
+            }
+            virtualAccountName={
+              user?.virtualAccountAccountName ||
+              user?.virtualAccounts?.[0]?.accountName ||
+              user?.fullName
+            }
           />
-          <RecentTransactions
-            transactions={transactions.slice(0, 2).map(tx => {
-              const status = tx.related?.status || 'pending';
-              const isCredit = tx.direction === 'credit';
-              const isData = isDataTransaction(tx);
-              
-              return {
-                id: tx.id,
-                type: isCredit ? 'credit' : 'debit',
-                title: getTransactionTitle(tx),
-                subtitle: getTransactionSubtitle(tx),
-                amount: tx.amount,
-                status: status.toLowerCase() as 'success' | 'pending' | 'failed',
-                iconType: isData ? 'wifi' : isCredit ? 'arrow-up' : 'card',
-                iconBgColor: isData ? '#F3E8FF' : isCredit ? '#DCFCE7' : '#FEE2E2',
-                iconColor: isData ? '#9333EA' : isCredit ? '#16A34A' : '#DC2626',
-              };
-            })}
-            onSeeMore={() => router.push('/transactions')}
-            isBalanceVisible={isBalanceVisible}
-          />
+          <View
+            style={[styles.balanceActivity, { borderTopColor: colors.border }]}
+          >
+            <RecentTransactions
+              transactions={transactions.slice(0, 1).map((tx) => {
+                const status = tx.related?.status || "pending";
+                const isCredit = tx.direction === "credit";
+                const isData = isDataTransaction(tx);
+
+                return {
+                  id: tx.id,
+                  type: isCredit ? "credit" : "debit",
+                  title: getTransactionTitle(tx),
+                  subtitle: getTransactionSubtitle(tx),
+                  amount: tx.amount,
+                  status: status.toLowerCase() as
+                    "success" | "pending" | "failed",
+                  iconType: isData ? "wifi" : isCredit ? "arrow-up" : "card",
+                  iconBgColor: isData
+                    ? "#F3E8FF"
+                    : isCredit
+                      ? "#DCFCE7"
+                      : "#FEE2E2",
+                  iconColor: isData
+                    ? "#9333EA"
+                    : isCredit
+                      ? "#16A34A"
+                      : "#DC2626",
+                };
+              })}
+              onSeeMore={() => router.push("/transactions")}
+              isBalanceVisible={isBalanceVisible}
+            />
+          </View>
         </View>
 
         {/* Quick Actions */}
         <QuickActions />
 
         {/* Promo Banners */}
-        <PromoBanner
-          variant="savings"
-          onPress={() => {}}
-        />
+        <PromoBanner variant="savings" onPress={() => {}} />
 
-        <PromoBanner
-          variant="cashback"
-          onPress={() => {}}
-        />
+        <PromoBanner variant="cashback" onPress={() => {}} />
 
         {/* Padding handled by contentContainerStyle */}
       </ScrollView>
 
       {/* Reseller Banner - Fixed at bottom above tab bar (Only for non-resellers) */}
-      {user?.role !== 'reseller' && (
+      {user?.role !== "reseller" && (
         <View style={styles.resellerContainer}>
           <ResellerBanner onPress={() => {}} />
         </View>
       )}
 
       {/* Add Money Modal */}
-      <AddMoneyModal 
-        isVisible={showAddMoney} 
-        onClose={() => setShowAddMoney(false)} 
+      <AddMoneyModal
+        isVisible={showAddMoney}
+        onClose={() => setShowAddMoney(false)}
       />
 
       <DashboardAnnouncementModal
@@ -279,11 +320,25 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 80, // Sufficient to clear the fixed banner without extra space
+    paddingBottom: 72, // Clear the compact fixed reseller banner and tab bar
   },
   balanceSection: {
-    // No gap between BalanceCard and RecentTransactions
+    marginHorizontal: 16,
     marginBottom: 8,
+    padding: 6,
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: "hidden",
+    shadowColor: "#10251E",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  balanceActivity: {
+    marginTop: 2,
+    paddingHorizontal: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   resellerContainer: {
     position: "absolute",

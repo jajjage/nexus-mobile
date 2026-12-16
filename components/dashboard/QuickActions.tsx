@@ -1,15 +1,16 @@
-// components/dashboard/QuickActions.tsx
-// Following HOME_PAGE_GUIDE.md specifications
 import { useTheme } from "@/context/ThemeContext";
 import { useRouter } from "expo-router";
 import {
   BadgeCheck,
   Banknote,
   GraduationCap,
+  History,
   MoreHorizontal,
   Phone,
+  ReceiptText,
   Smile,
   Tv,
+  UsersRound,
   Wifi,
   Zap,
 } from "lucide-react-native";
@@ -23,19 +24,9 @@ interface QuickAction {
   route: string;
 }
 
-const actions: QuickAction[] = [
-  {
-    id: "data",
-    label: "Data",
-    Icon: Wifi,
-    route: "/data",
-  },
-  {
-    id: "airtime",
-    label: "Airtime",
-    Icon: Phone,
-    route: "/airtime",
-  },
+const primaryActions: QuickAction[] = [
+  { id: "data", label: "Data", Icon: Wifi, route: "/data" },
+  { id: "airtime", label: "Airtime", Icon: Phone, route: "/airtime" },
   {
     id: "subscription",
     label: "Call Sub",
@@ -48,35 +39,35 @@ const actions: QuickAction[] = [
     Icon: Banknote,
     route: "/airtime-to-cash",
   },
-  {
-    id: "smile",
-    label: "Smile",
-    Icon: Smile,
-    route: "/smile",
-  },
-  // {
-  //   id: "bills",
-  //   label: "Bills",
-  //   Icon: FileText,
-  //   route: "/pay-bills",
-  // },
+];
+
+const moreActions: QuickAction[] = [
+  { id: "smile", label: "Smile", Icon: Smile, route: "/smile" },
   {
     id: "electricity",
     label: "Electricity",
     Icon: Zap,
     route: "/electricity",
   },
-  {
-    id: "cable",
-    label: "Cable TV",
-    Icon: Tv,
-    route: "/cable",
-  },
+  { id: "cable", label: "Cable TV", Icon: Tv, route: "/cable" },
   {
     id: "education",
     label: "Exam Pins",
     Icon: GraduationCap,
     route: "/education",
+  },
+  { id: "bills", label: "Bills", Icon: ReceiptText, route: "/pay-bills" },
+  {
+    id: "transactions",
+    label: "Transactions",
+    Icon: History,
+    route: "/transactions",
+  },
+  {
+    id: "referral",
+    label: "Invite & Earn",
+    Icon: UsersRound,
+    route: "/referral",
   },
   {
     id: "more",
@@ -88,11 +79,8 @@ const actions: QuickAction[] = [
 
 export function QuickActions() {
   const router = useRouter();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
 
-  // Load the Data route module while the dashboard is visible. Data is the
-  // heaviest purchase screen, so waiting until the tap makes it feel slower
-  // than the other quick actions.
   React.useEffect(() => {
     void router.prefetch("/data");
     void router.prefetch("/smile" as any);
@@ -102,34 +90,68 @@ export function QuickActions() {
     router.push(route as any);
   };
 
+  const renderPrimaryAction = (action: QuickAction) => (
+    <TouchableOpacity
+      key={action.id}
+      style={styles.primaryAction}
+      onPress={() => handlePress(action.route)}
+      activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={action.label}
+    >
+      <View style={[styles.primaryIcon, { backgroundColor: colors.primary }]}>
+        <action.Icon size={21} color="#FFFFFF" />
+      </View>
+      <Text
+        style={[styles.primaryLabel, { color: colors.foreground }]}
+        numberOfLines={2}
+      >
+        {action.label}
+      </Text>
+    </TouchableOpacity>
+  );
+
+  const renderMoreAction = (action: QuickAction) => (
+    <TouchableOpacity
+      key={action.id}
+      style={styles.moreAction}
+      onPress={() => handlePress(action.route)}
+      activeOpacity={0.65}
+      accessibilityRole="button"
+      accessibilityLabel={action.label}
+    >
+      <action.Icon size={21} color={colors.textSecondary} />
+      <Text
+        style={[styles.moreLabel, { color: colors.foreground }]}
+        numberOfLines={1}
+      >
+        {action.label}
+      </Text>
+    </TouchableOpacity>
+  );
+
   return (
     <View style={styles.container}>
-      <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-        Make Payment
-      </Text>
+      <View
+        style={[
+          styles.primaryCard,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
+        {primaryActions.map(renderPrimaryAction)}
+      </View>
 
-      <View style={[styles.actionsCard, { backgroundColor: colors.card }]}>
-        {actions.map((action) => (
-          <TouchableOpacity
-            key={action.id}
-            style={styles.actionItem}
-            onPress={() => handlePress(action.route)}
-            activeOpacity={0.65}
-          >
-            {/* Icon Container */}
-            <View
-              style={[
-                styles.iconContainer,
-                { backgroundColor: `${colors.primary}20` },
-              ]}
-            >
-              <action.Icon size={24} color={colors.primary} />
-            </View>
-            <Text style={[styles.actionLabel, { color: colors.foreground }]}>
-              {action.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
+      <View
+        style={[
+          styles.moreCard,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+            marginTop: 8,
+          },
+        ]}
+      >
+        {moreActions.map(renderMoreAction)}
       </View>
     </View>
   );
@@ -138,45 +160,67 @@ export function QuickActions() {
 const styles = StyleSheet.create({
   container: {
     marginHorizontal: 16,
-    marginVertical: 12,
+    marginTop: 8,
   },
-  sectionTitle: {
-    fontSize: 16,
+  primaryCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 9,
+    paddingHorizontal: 6,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+    shadowColor: "#10251E",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  primaryAction: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: 2,
+  },
+  primaryIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  primaryLabel: {
+    minHeight: 26,
+    fontSize: 11.5,
     fontWeight: "600",
-    marginBottom: 12,
+    textAlign: "center",
+    lineHeight: 13,
   },
-  actionsCard: {
+  moreCard: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "space-between",
-    borderRadius: 12,
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    gap: 12,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 1,
-  },
-  actionItem: {
-    alignItems: "center",
-    width: "22%",
-    gap: 8,
     paddingVertical: 8,
     paddingHorizontal: 4,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+    shadowColor: "#10251E",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
   },
-  iconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    justifyContent: "center",
+  moreAction: {
+    width: "25%",
+    minHeight: 70,
     alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: 2,
+    paddingVertical: 7,
   },
-  actionLabel: {
-    fontSize: 12,
+  moreLabel: {
+    fontSize: 11,
     fontWeight: "500",
     textAlign: "center",
-    marginTop: 4,
   },
 });

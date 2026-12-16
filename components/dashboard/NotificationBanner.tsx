@@ -3,14 +3,15 @@
 import { useNotifications } from "@/hooks/useNotifications";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
-import { AlertCircle, AlertTriangle, CheckCircle, Info, X } from "lucide-react-native";
-import React, { useEffect, useState } from "react";
 import {
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
-} from "react-native";
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle,
+  Info,
+  X,
+} from "lucide-react-native";
+import React, { useEffect, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 const DISMISSED_KEY = "dismissed_notification_banners";
 
@@ -55,10 +56,10 @@ export function NotificationBanner() {
 
   const handleDismiss = async () => {
     if (!bannerNotification) return;
-    
+
     const newDismissed = [...dismissedIds, bannerNotification.id];
     setDismissedIds(newDismissed);
-    
+
     try {
       await AsyncStorage.setItem(DISMISSED_KEY, JSON.stringify(newDismissed));
     } catch (e) {
@@ -84,7 +85,10 @@ export function NotificationBanner() {
           <IconComponent size={20} color={config.color} />
         </View>
         <View style={styles.textContainer}>
-          <Text style={[styles.title, { color: config.color }]} numberOfLines={1}>
+          <Text
+            style={[styles.title, { color: config.color }]}
+            numberOfLines={1}
+          >
             {notifData.title || "Notification"}
           </Text>
           <Text style={styles.body} numberOfLines={1}>
@@ -104,10 +108,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     marginHorizontal: 16,
-    marginTop: 8,
-    marginBottom: 4,
-    padding: 12,
-    borderRadius: 12,
+    marginTop: 5,
+    marginBottom: 3,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 10,
   },
   content: {
     flex: 1,
@@ -115,18 +120,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   iconContainer: {
-    marginRight: 12,
+    marginRight: 8,
   },
   textContainer: {
     flex: 1,
   },
   title: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "600",
     marginBottom: 2,
   },
   body: {
-    fontSize: 12,
+    fontSize: 10,
     color: "#666",
   },
   dismissButton: {

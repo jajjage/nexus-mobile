@@ -4,12 +4,7 @@ import { useTheme } from "@/context/ThemeContext";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { Bell, Signal } from "lucide-react-native";
 import React from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View
-} from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 interface HeaderBarProps {
   userInitials: string;
@@ -31,8 +26,8 @@ export function HeaderBar({
 
   // Determine signal icon color based on network status
   const getSignalColor = () => {
-    if (!isConnected) return '#DC2626'; // Red when disconnected
-    return '#16A34A'; // Green when connected
+    if (!isConnected) return "#DC2626"; // Red when disconnected
+    return "#16A34A"; // Green when connected
   };
 
   return (
@@ -61,9 +56,7 @@ export function HeaderBar({
 
         <Pressable style={styles.iconButton} onPress={onNotificationsPress}>
           <Bell size={20} color={colors.textSecondary} />
-          {notificationCount > 0 && (
-            <View style={styles.notificationBadge} />
-          )}
+          {notificationCount > 0 && <View style={styles.notificationBadge} />}
         </Pressable>
       </View>
     </View>
@@ -75,12 +68,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 8,
   },
   logoContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 8,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
     backgroundColor: "#FAFAFA",
     justifyContent: "center",
     alignItems: "center",
@@ -101,9 +94,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     justifyContent: "center",
     alignItems: "center",
     position: "relative",
