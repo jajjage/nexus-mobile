@@ -1,8 +1,8 @@
 diff --git a/node_modules/react-native-reanimated/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.cpp b/node_modules/react-native-reanimated/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.cpp
-index 0000000..0000000 100644
+index 081fddf..6a68ad3 100644
 --- a/node_modules/react-native-reanimated/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.cpp
 +++ b/node_modules/react-native-reanimated/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.cpp
-@@ -598,6 +598,6 @@ bool ReanimatedModuleProxy::handleRawEvent(
+@@ -674,7 +674,7 @@ bool ReanimatedModuleProxy::handleRawEvent(
    // (res == true), but for now handleEvent always returns false. Thankfully,
    // performOperations does not trigger a lot of code if there is nothing to
    // be done so this is fine for now.
@@ -10,7 +10,8 @@ index 0000000..0000000 100644
 +  performOperations(true);
    return res;
  }
-@@ -649,15 +649,17 @@ double ReanimatedModuleProxy::getCssTimestamp() {
+ 
+@@ -725,15 +725,17 @@ double ReanimatedModuleProxy::getCssTimestamp() {
    return currentCssTimestamp_;
  }
  
@@ -36,22 +37,24 @@ index 0000000..0000000 100644
  
    jsi::Runtime &rt =
 diff --git a/node_modules/react-native-reanimated/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.h b/node_modules/react-native-reanimated/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.h
-index 0000000..0000000 100644
+index 4d86766..85ddbc7 100644
 --- a/node_modules/react-native-reanimated/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.h
 +++ b/node_modules/react-native-reanimated/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.h
-@@ -117,6 +117,6 @@ class ReanimatedModuleProxy
+@@ -117,7 +117,7 @@ class ReanimatedModuleProxy
    void maybeRunCSSLoop();
    double getCssTimestamp();
  
 -  void performOperations();
 +  void performOperations(const bool isTriggeredByEvent);
+   void performNonLayoutOperations();
  
    void setViewStyle(
 diff --git a/node_modules/react-native-reanimated/android/src/main/cpp/reanimated/android/NativeProxy.cpp b/node_modules/react-native-reanimated/android/src/main/cpp/reanimated/android/NativeProxy.cpp
-index 0000000..0000000 100644
+index 5759f9f..ad32d71 100644
 --- a/node_modules/react-native-reanimated/android/src/main/cpp/reanimated/android/NativeProxy.cpp
 +++ b/node_modules/react-native-reanimated/android/src/main/cpp/reanimated/android/NativeProxy.cpp
-@@ -127,7 +127,7 @@ bool NativeProxy::isAnyHandlerWaitingForEvent(
+@@ -127,8 +127,8 @@ bool NativeProxy::isAnyHandlerWaitingForEvent(
+       eventName, emitterReactTag);
  }
  
 -void NativeProxy::performOperations() {
@@ -60,44 +63,47 @@ index 0000000..0000000 100644
 +  reanimatedModuleProxy_->performOperations(isTriggeredByEvent);
  }
  
- bool NativeProxy::getIsReducedMotion() {
+ void NativeProxy::performNonLayoutOperations() {
 diff --git a/node_modules/react-native-reanimated/android/src/main/cpp/reanimated/android/NativeProxy.h b/node_modules/react-native-reanimated/android/src/main/cpp/reanimated/android/NativeProxy.h
-index 0000000..0000000 100644
+index 0d69661..505a93c 100644
 --- a/node_modules/react-native-reanimated/android/src/main/cpp/reanimated/android/NativeProxy.h
 +++ b/node_modules/react-native-reanimated/android/src/main/cpp/reanimated/android/NativeProxy.h
-@@ -62,6 +62,6 @@ class NativeProxy
+@@ -62,7 +62,7 @@ class NativeProxy : public jni::HybridClass<NativeProxy>,
    bool isAnyHandlerWaitingForEvent(
        const std::string &eventName,
        const int emitterReactTag);
 -  void performOperations();
 +  void performOperations(const bool isTriggeredByEvent);
+   void performNonLayoutOperations();
    bool getIsReducedMotion();
    void requestRender(std::function<void(double)> onRender);
 diff --git a/node_modules/react-native-reanimated/android/src/main/java/com/swmansion/reanimated/NativeProxy.java b/node_modules/react-native-reanimated/android/src/main/java/com/swmansion/reanimated/NativeProxy.java
-index 0000000..0000000 100644
+index cc12c5d..69ad20e 100644
 --- a/node_modules/react-native-reanimated/android/src/main/java/com/swmansion/reanimated/NativeProxy.java
 +++ b/node_modules/react-native-reanimated/android/src/main/java/com/swmansion/reanimated/NativeProxy.java
-@@ -110,6 +110,6 @@ public class NativeProxy {
+@@ -110,7 +110,7 @@ public class NativeProxy {
  
    public native boolean isAnyHandlerWaitingForEvent(String eventName, int emitterReactTag);
  
 -  public native void performOperations();
 +  public native void performOperations(boolean isTriggeredByEvent);
  
-   protected native void installJSIBindings();
-@@ -488,6 +488,6 @@ public class NativeProxy {
+   public native void performNonLayoutOperations();
+ 
+@@ -490,7 +490,7 @@ public class NativeProxy {
+   void maybeFlushUIUpdatesQueue() {
      UiThreadUtil.assertOnUiThread();
      if (!mNodesManager.isAnimationRunning()) {
--      mNodesManager.performOperations();
-+      mNodesManager.performOperations(false);
+-      mNodesManager.performOperationsRespectingDrawPass();
++      mNodesManager.performOperationsRespectingDrawPass(false);
      }
    }
  }
 diff --git a/node_modules/react-native-reanimated/android/src/main/java/com/swmansion/reanimated/NodesManager.java b/node_modules/react-native-reanimated/android/src/main/java/com/swmansion/reanimated/NodesManager.java
-index 0000000..0000000 100644
+index 1960228..a160e67 100644
 --- a/node_modules/react-native-reanimated/android/src/main/java/com/swmansion/reanimated/NodesManager.java
 +++ b/node_modules/react-native-reanimated/android/src/main/java/com/swmansion/reanimated/NodesManager.java
-@@ -115,9 +115,9 @@ public class NodesManager implements LifecycleEventListener {
+@@ -119,10 +119,10 @@ public class NodesManager implements EventDispatcherListener {
      }
    }
  
@@ -109,7 +115,26 @@ index 0000000..0000000 100644
 +      mNativeProxy.performOperations(isTriggeredByEvent);
      }
    }
-@@ -155,7 +155,7 @@ public class NodesManager implements LifecycleEventListener {
+ 
+@@ -133,7 +133,7 @@ public class NodesManager implements EventDispatcherListener {
+     }
+   }
+ 
+-  void performOperationsRespectingDrawPass() {
++  void performOperationsRespectingDrawPass(boolean isTriggeredByEvent) {
+     mDrawPassDetector.initialize();
+     if (isInDrawPass()) {
+       performNonLayoutOperations();
+@@ -141,7 +141,7 @@ public class NodesManager implements EventDispatcherListener {
+       return;
+     }
+ 
+-    performOperations();
++    performOperations(isTriggeredByEvent);
+   }
+ 
+   boolean isInDrawPass() {
+@@ -183,7 +183,7 @@ public class NodesManager implements EventDispatcherListener {
            }
          }
  
@@ -118,9 +143,12 @@ index 0000000..0000000 100644
        }
  
        mCallbackPosted.set(false);
-@@ -189,4 +189,4 @@ public class NodesManager implements LifecycleEventListener {
+@@ -217,7 +217,7 @@ public class NodesManager implements EventDispatcherListener {
+       // the UI thread.
        if (UiThreadUtil.isOnUiThread()) {
          handleEvent(event);
--        performOperations();
-+        performOperations(true);
+-        performOperationsRespectingDrawPass();
++        performOperationsRespectingDrawPass(true);
        } else {
+         String eventName = mCustomEventNamesResolver.resolveCustomEventName(event.getEventName());
+         int viewTag = event.getViewTag();

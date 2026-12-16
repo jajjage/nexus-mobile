@@ -3,7 +3,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Redirect, Tabs, useSegments } from 'expo-router';
 import { Briefcase, Home, Trophy, User } from 'lucide-react-native';
 import React from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useClientOnlyValue } from '@/components/useClientOnlyValue';
@@ -15,6 +15,8 @@ export default function TabLayout() {
   const { colors, isDark } = useTheme();
   const isReseller = user?.role === 'reseller';
   const segments = useSegments();
+  const activeTabColor = colors.primary;
+  const inactiveTabColor = isDark ? '#A4A9AC' : '#596164';
   
   // Hide tab bar when on profile sub-screens (not the index)
   const isProfileSubScreen = segments.length > 2 && segments[1] === 'profile';
@@ -56,35 +58,53 @@ export default function TabLayout() {
     <>
       <Tabs
         key={isReseller ? 'reseller' : 'user'}
-      screenOptions={{
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: isProfileSubScreen ? { display: 'none' } : {
-          backgroundColor: colors.card,
-          borderTopWidth: 1,
-          borderTopColor: colors.border,
-          height: 64 + insets.bottom,
-          paddingTop: 8,
-          paddingBottom: 8 + insets.bottom,
-        },
-        tabBarLabelStyle: {
-          fontSize: 10,
-          fontWeight: '500',
-        },
-        headerShown: useClientOnlyValue(false, false),
-      }}>
+        screenOptions={{
+          tabBarActiveTintColor: activeTabColor,
+          tabBarInactiveTintColor: inactiveTabColor,
+          tabBarStyle: isProfileSubScreen ? { display: 'none' } : {
+            backgroundColor: isDark ? colors.background : '#F9FAFB',
+            borderTopWidth: StyleSheet.hairlineWidth,
+            borderTopColor: isDark ? '#34383A' : '#D8DDE0',
+            height: 64 + insets.bottom,
+            paddingTop: 8,
+            paddingBottom: 8 + insets.bottom,
+            elevation: 0,
+            shadowOpacity: 0,
+          },
+          tabBarItemStyle: { paddingTop: 1 },
+          tabBarLabelPosition: 'below-icon',
+          tabBarLabelStyle: {
+            fontSize: 10,
+            lineHeight: 13,
+            marginTop: 2,
+          },
+          tabBarHideOnKeyboard: true,
+          headerShown: useClientOnlyValue(false, false),
+        }}>
       <Tabs.Screen
         name="index"
         options={{
           title: 'Home',
-          tabBarIcon: ({ color }) => <Home size={20} color={color} />,
+          tabBarAccessibilityLabel: 'Home tab',
+          tabBarLabel: ({ focused, color }) => (
+            <Text style={[styles.tabLabel, { color, fontWeight: focused ? '700' : '500' }]}>Home</Text>
+          ),
+          tabBarIcon: ({ color, focused }) => (
+            <Home size={22} color={color} strokeWidth={focused ? 2.2 : 1.8} />
+          ),
         }}
       />
       <Tabs.Screen
         name="agent"
         options={{
           title: 'Agent',
-          tabBarIcon: ({ color }) => <Briefcase size={20} color={color} />,
+          tabBarAccessibilityLabel: 'Agent tab',
+          tabBarLabel: ({ focused, color }) => (
+            <Text style={[styles.tabLabel, { color, fontWeight: focused ? '700' : '500' }]}>Agent</Text>
+          ),
+          tabBarIcon: ({ color, focused }) => (
+            <Briefcase size={22} color={color} strokeWidth={focused ? 2.2 : 1.8} />
+          ),
         }}
       />
       
@@ -94,7 +114,13 @@ export default function TabLayout() {
         options={{
           title: 'Reseller',
           href: isReseller ? '/reseller' : null,
-          tabBarIcon: ({ color }) => <Briefcase size={20} color={color} />,
+          tabBarAccessibilityLabel: 'Reseller tab',
+          tabBarLabel: ({ focused, color }) => (
+            <Text style={[styles.tabLabel, { color, fontWeight: focused ? '700' : '500' }]}>Reseller</Text>
+          ),
+          tabBarIcon: ({ color, focused }) => (
+            <Briefcase size={22} color={color} strokeWidth={focused ? 2.2 : 1.8} />
+          ),
           tabBarItemStyle: { display: isReseller ? 'flex' : 'none' },
           headerShown: false,
         }}
@@ -104,14 +130,26 @@ export default function TabLayout() {
         name="rewards"
         options={{
           title: 'Rewards',
-          tabBarIcon: ({ color }) => <Trophy size={20} color={color} />,
+          tabBarAccessibilityLabel: 'Rewards tab',
+          tabBarLabel: ({ focused, color }) => (
+            <Text style={[styles.tabLabel, { color, fontWeight: focused ? '700' : '500' }]}>Rewards</Text>
+          ),
+          tabBarIcon: ({ color, focused }) => (
+            <Trophy size={22} color={color} strokeWidth={focused ? 2.2 : 1.8} />
+          ),
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: 'Profile',
-          tabBarIcon: ({ color }) => <User size={20} color={color} />,
+          tabBarAccessibilityLabel: 'Profile tab',
+          tabBarLabel: ({ focused, color }) => (
+            <Text style={[styles.tabLabel, { color, fontWeight: focused ? '700' : '500' }]}>Profile</Text>
+          ),
+          tabBarIcon: ({ color, focused }) => (
+            <User size={22} color={color} strokeWidth={focused ? 2.2 : 1.8} />
+          ),
         }}
       />
       <Tabs.Screen
@@ -132,4 +170,11 @@ export default function TabLayout() {
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  tabLabel: {
+    fontSize: 10,
+    lineHeight: 13,
+  },
+});
 

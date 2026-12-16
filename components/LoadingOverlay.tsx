@@ -5,6 +5,7 @@ import Animated, {
   Easing,
   cancelAnimation,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withRepeat,
   withTiming,
@@ -36,23 +37,30 @@ export function LoadingOverlay({
 }: LoadingLogoProps) {
   const { colors, isDark } = useTheme();
   const scale = useSharedValue(1);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    if (visible) {
-      // Immediately dismiss keyboard when loader opens
-      Keyboard.dismiss();
-
-      // Pulse animation: 1 -> 1.2 -> 1
-      scale.value = withRepeat(
-        withTiming(1.2, { duration: 800, easing: Easing.inOut(Easing.ease) }),
-        -1,
-        true
-      );
-    } else {
+    if (!visible) {
       cancelAnimation(scale);
       scale.value = 1;
+      return;
     }
-  }, [visible, scale]);
+
+    Keyboard.dismiss();
+    if (reduceMotion) {
+      cancelAnimation(scale);
+      scale.value = 1;
+      return;
+    }
+
+    scale.value = withRepeat(
+      withTiming(1.2, { duration: 800, easing: Easing.inOut(Easing.ease) }),
+      -1,
+      true
+    );
+
+    return () => cancelAnimation(scale);
+  }, [visible, reduceMotion, scale]);
 
   const animatedContainerStyle = useAnimatedStyle(() => {
     return {

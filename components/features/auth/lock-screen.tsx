@@ -380,7 +380,7 @@ export const LockScreen: React.FC<LockScreenProps> = ({ onUnlock }) => {
                       editable={!isVerifyingPasscode}
                       autoFocus={true}
                       caretHidden={true}
-                      onSubmitEditing={handlePasscodeSubmit}
+                      onSubmitEditing={() => void handlePasscodeSubmit()}
                       returnKeyType="done"
                     />
                   </Pressable>
@@ -409,7 +409,7 @@ export const LockScreen: React.FC<LockScreenProps> = ({ onUnlock }) => {
 
                   {/* Unlock Passcode Button */}
                   <Pressable
-                    onPress={handlePasscodeSubmit}
+                    onPress={() => void handlePasscodeSubmit()}
                     disabled={passcode.length !== PASSCODE_LENGTH || isVerifyingPasscode}
                     style={({ pressed }) => [
                       styles.primaryButton,

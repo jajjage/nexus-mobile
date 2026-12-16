@@ -1,18 +1,20 @@
 import { useTheme } from "@/context/ThemeContext";
 import { DashboardAnnouncement } from "@/types/announcement.types";
 import { Volume2 } from "lucide-react-native";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
-  AccessibilityInfo,
+  NativeSyntheticEvent,
   Pressable,
   StyleSheet,
   Text,
+  TextLayoutEventData,
   View,
 } from "react-native";
 import Animated, {
   cancelAnimation,
   Easing,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withRepeat,
   withTiming,
@@ -33,8 +35,7 @@ export function DashboardAnnouncementBanner({
   const { colors, isDark } = useTheme();
   const translateX = useSharedValue(0);
   const [measuredWidth, setMeasuredWidth] = useState(0);
-  const [reduceMotion, setReduceMotion] = useState(false);
-  const animationStarted = useRef(false);
+  const reduceMotion = useReducedMotion();
 
   // Sanitize message — strip newlines, collapse whitespace
   const message = useMemo(() => {
@@ -51,13 +52,11 @@ export function DashboardAnnouncementBanner({
   }, [announcement]);
 
   useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
-  }, []);
-
-  useEffect(() => {
-    if (!message || reduceMotion || measuredWidth === 0) return;
-    if (animationStarted.current) return;
-    animationStarted.current = true;
+    if (!message || reduceMotion || measuredWidth === 0) {
+      cancelAnimation(translateX);
+      translateX.value = 0;
+      return;
+    }
 
     const distance = measuredWidth + MARQUEE_GAP;
     const duration = Math.max(8000, distance * DURATION_PER_PX);
@@ -78,7 +77,7 @@ export function DashboardAnnouncementBanner({
 
   if (!announcement || !message) return null;
 
-  const handleTextLayout = (e: any) => {
+  const handleTextLayout = (e: NativeSyntheticEvent<TextLayoutEventData>) => {
     const lines = e.nativeEvent?.lines;
     if (lines && lines[0]) {
       const w = Math.ceil(lines[0].width);
