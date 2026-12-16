@@ -2,14 +2,19 @@
 // Following HOME_PAGE_GUIDE.md specifications
 import { useTheme } from "@/context/ThemeContext";
 import { useRouter } from "expo-router";
-import { BadgeCheck, GraduationCap, MoreHorizontal, Phone, Smile, Tv, Wifi, Zap } from "lucide-react-native";
-import React from "react";
 import {
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+  BadgeCheck,
+  Banknote,
+  GraduationCap,
+  MoreHorizontal,
+  Phone,
+  Smile,
+  Tv,
+  Wifi,
+  Zap,
+} from "lucide-react-native";
+import React from "react";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 interface QuickAction {
   id: string;
@@ -32,16 +37,22 @@ const actions: QuickAction[] = [
     route: "/airtime",
   },
   {
-    id: "smile",
-    label: "Smile",
-    Icon: Smile,
-    route: "/smile",
-  },
-  {
     id: "subscription",
     label: "Call Sub",
     Icon: BadgeCheck,
     route: "/subscription",
+  },
+  {
+    id: "airtime-to-cash",
+    label: "Airtime to Cash",
+    Icon: Banknote,
+    route: "/airtime-to-cash",
+  },
+  {
+    id: "smile",
+    label: "Smile",
+    Icon: Smile,
+    route: "/smile",
   },
   // {
   //   id: "bills",
@@ -93,8 +104,10 @@ export function QuickActions() {
 
   return (
     <View style={styles.container}>
-      <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Make Payment</Text>
-      
+      <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
+        Make Payment
+      </Text>
+
       <View style={[styles.actionsCard, { backgroundColor: colors.card }]}>
         {actions.map((action) => (
           <TouchableOpacity
@@ -104,10 +117,17 @@ export function QuickActions() {
             activeOpacity={0.65}
           >
             {/* Icon Container */}
-            <View style={[styles.iconContainer, { backgroundColor: `${colors.primary}20` }]}>
+            <View
+              style={[
+                styles.iconContainer,
+                { backgroundColor: `${colors.primary}20` },
+              ]}
+            >
               <action.Icon size={24} color={colors.primary} />
             </View>
-            <Text style={[styles.actionLabel, { color: colors.foreground }]}>{action.label}</Text>
+            <Text style={[styles.actionLabel, { color: colors.foreground }]}>
+              {action.label}
+            </Text>
           </TouchableOpacity>
         ))}
       </View>
