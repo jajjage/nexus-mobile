@@ -41,7 +41,7 @@ export const airtimeToCashService = {
     const response = await apiClient.post<ApiResponse<AirtimeToCashRequest>>(
       "/airtime-to-cash/requests",
       payload,
-      { headers: { "Idempotency-Key": idempotencyKey } },
+      { headers: { "X-Idempotency-Key": idempotencyKey } },
     );
     return response.data.data;
   },
