@@ -381,6 +381,7 @@ export function ProductPurchaseScreen({
   }, []);
 
   const handleProductSelect = useCallback((product: Product) => {
+    Keyboard.dismiss();
     setSelectedProduct(product);
   }, []);
 

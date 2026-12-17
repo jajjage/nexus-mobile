@@ -176,11 +176,11 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   primaryAction: {
-    flex: 1,
+    width: "25%",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    paddingHorizontal: 2,
+    paddingHorizontal: 3,
   },
   primaryIcon: {
     width: 38,
@@ -190,6 +190,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   primaryLabel: {
+    width: "100%",
     minHeight: 26,
     fontSize: 11.5,
     fontWeight: "600",

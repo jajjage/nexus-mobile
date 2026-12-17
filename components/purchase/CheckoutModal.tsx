@@ -8,7 +8,10 @@ import { ShareTransactionSheet } from "@/components/ShareTransactionSheet";
 import { darkColors, designTokens, lightColors } from "@/constants/palette";
 import { NETWORK_PROVIDERS, NetworkProvider } from "@/lib/detectNetwork";
 import { Transaction } from "@/types/wallet.types";
-import BottomSheet, { BottomSheetView } from "@gorhom/bottom-sheet";
+import BottomSheet, {
+  BottomSheetScrollView,
+  BottomSheetView,
+} from "@gorhom/bottom-sheet";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import {
@@ -31,7 +34,6 @@ import {
   ActivityIndicator,
   Image,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -101,7 +103,7 @@ export const CheckoutModal = forwardRef<BottomSheet, CheckoutModalProps>(
     const snapPoints = useMemo(() => {
       if (mode === "success") return ["72%"];
       if (mode === "failed") return ["55%"];
-      return ["85%"];
+      return ["62%"];
     }, [mode]);
 
     const [showShareSheet, setShowShareSheet] = React.useState(false);
@@ -267,7 +269,7 @@ export const CheckoutModal = forwardRef<BottomSheet, CheckoutModalProps>(
       switch (mode) {
         case "success":
           return (
-            <ScrollView
+            <BottomSheetScrollView
               contentContainerStyle={[
                 styles.successScrollContent,
                 { paddingBottom: Math.max(insets.bottom + 16, 24) },
@@ -432,12 +434,12 @@ export const CheckoutModal = forwardRef<BottomSheet, CheckoutModalProps>(
                   </Text>
                 </TouchableOpacity>
               </View>
-            </ScrollView>
+            </BottomSheetScrollView>
           );
 
         case "failed":
           return (
-            <ScrollView
+            <BottomSheetScrollView
               contentContainerStyle={[
                 styles.successScrollContent,
                 { paddingBottom: Math.max(insets.bottom + 16, 24) },
@@ -480,13 +482,13 @@ export const CheckoutModal = forwardRef<BottomSheet, CheckoutModalProps>(
                   </Text>
                 </TouchableOpacity>
               </View>
-            </ScrollView>
+            </BottomSheetScrollView>
           );
 
         default:
           // Checkout mode (Modern Card-Grouped Reference Layout)
           return (
-            <ScrollView
+            <BottomSheetScrollView
               contentContainerStyle={[
                 styles.scrollContent,
                 { paddingBottom: Math.max(insets.bottom + 24, 32) },
@@ -791,7 +793,7 @@ export const CheckoutModal = forwardRef<BottomSheet, CheckoutModalProps>(
                   </Text>
                 </TouchableOpacity>
               </View>
-            </ScrollView>
+            </BottomSheetScrollView>
           );
       }
     };
@@ -839,7 +841,8 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: designTokens.spacing.lg,
-    paddingTop: designTokens.spacing.md,
+    paddingTop: designTokens.spacing.sm,
+    paddingBottom: designTokens.spacing.lg,
   },
 
   // Header Row
@@ -847,7 +850,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    marginBottom: designTokens.spacing.lg,
+    marginBottom: designTokens.spacing.md,
   },
   headerIconTile: {
     width: 40,
@@ -866,14 +869,14 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    marginBottom: 16,
+    paddingVertical: 8,
+    marginBottom: 10,
   },
   cardRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: 10,
+    paddingVertical: 7,
   },
   cardRowLabel: {
     fontSize: 14,
@@ -906,17 +909,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderRadius: 16,
     borderWidth: 1,
-    padding: 14,
-    marginBottom: 16,
+    padding: 10,
+    marginBottom: 10,
   },
   cashbackLeft: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 9,
   },
   cashbackIconTile: {
-    width: 34,
-    height: 34,
+    width: 30,
+    height: 30,
     borderRadius: 10,
     justifyContent: "center",
     alignItems: "center",
@@ -955,8 +958,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderRadius: 16,
     borderWidth: 1,
-    padding: 16,
-    marginBottom: 16,
+    padding: 12,
+    marginBottom: 10,
   },
   totalAmountTitle: {
     fontSize: 15,
@@ -967,7 +970,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   totalAmountPrice: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: "800",
   },
 
@@ -976,10 +979,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    padding: 14,
+    padding: 10,
     borderRadius: 14,
     borderWidth: 1,
-    marginBottom: 16,
+    marginBottom: 10,
   },
   warningBannerText: {
     fontSize: 13,
@@ -989,19 +992,19 @@ const styles = StyleSheet.create({
 
   // Bonus Row
   bonusRow: {
-    marginBottom: 16,
+    marginBottom: 10,
     alignItems: "center",
   },
 
   // Action Buttons Stack
   buttonStack: {
-    gap: 10,
-    marginTop: 8,
+    gap: 8,
+    marginTop: 4,
   },
   primaryButton: {
     flexDirection: "row",
-    height: 52,
-    borderRadius: 14,
+    height: 48,
+    borderRadius: 12,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -1010,8 +1013,8 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   cancelOutlineButton: {
-    height: 48,
-    borderRadius: 14,
+    height: 44,
+    borderRadius: 12,
     borderWidth: 1,
     justifyContent: "center",
     alignItems: "center",

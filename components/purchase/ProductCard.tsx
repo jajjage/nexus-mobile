@@ -267,17 +267,19 @@ const styles = StyleSheet.create({
   headerRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingRight: 18,
+    justifyContent: "center",
+    paddingHorizontal: 18,
   },
   mainText: {
     fontSize: 15.5,
     fontWeight: "700",
     letterSpacing: -0.3,
+    textAlign: "center",
   },
   priceRow: {
     flexDirection: "row",
     alignItems: "baseline",
+    justifyContent: "center",
     gap: 5,
     marginVertical: 2,
   },
@@ -292,8 +294,9 @@ const styles = StyleSheet.create({
   },
   footerRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    justifyContent: "center",
     alignItems: "center",
+    gap: 6,
     marginTop: 2,
   },
   validityText: {

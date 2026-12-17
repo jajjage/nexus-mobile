@@ -47,8 +47,20 @@ export function PinPadModal({
   const keyBackgroundColor = colorScheme === "dark" ? "#454a4d" : "#e7eaf0";
   const [pin, setPin] = useState("");
   const [isPinVisible, setIsPinVisible] = useState(false);
-  const translateY = React.useRef(new Animated.Value(0)).current;
+  const translateY = React.useRef(
+    new Animated.Value(Dimensions.get("window").height)
+  ).current;
   const isDismissing = React.useRef(false);
+
+  const animatePresent = useCallback(() => {
+    Animated.spring(translateY, {
+      toValue: 0,
+      useNativeDriver: true,
+      damping: 24,
+      stiffness: 240,
+      mass: 0.85,
+    }).start();
+  }, [translateY]);
 
   const animateDismiss = useCallback(() => {
     if (isLoading || isDismissing.current) return;
@@ -64,7 +76,7 @@ export function PinPadModal({
         return;
       }
 
-      translateY.setValue(0);
+      translateY.setValue(Dimensions.get("window").height);
       isDismissing.current = false;
       onClose();
     });
@@ -116,7 +128,7 @@ export function PinPadModal({
     if (visible) {
       setPin("");
       setIsPinVisible(false);
-      translateY.setValue(0);
+      translateY.setValue(Dimensions.get("window").height);
       isDismissing.current = false;
     }
   }, [translateY, visible]);
@@ -229,9 +241,10 @@ export function PinPadModal({
   return (
     <Modal
       visible={visible}
-      animationType="slide"
+      animationType="none"
       transparent
       onRequestClose={handleClose}
+      onShow={animatePresent}
       statusBarTranslucent
     >
       <View style={styles.overlay} collapsable={false}>
