@@ -6,6 +6,9 @@ __mocks__/
 .storybook/
 *.stories.tsx
 credentials/
+# Native folders are generated from app.json during EAS prebuild
+/android
+/ios
 # Documentation
 docs/
 README.md

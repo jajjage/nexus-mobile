@@ -1,0 +1,9 @@
+What's New — Version 1.2.0
+
+• Enjoy a refreshed mobile dashboard with clearer shortcuts and redesigned navigation tabs.
+• Move between services more smoothly, with fixes for blank screens when returning to the dashboard.
+• Buy data more easily with improved plan selection, checkout sizing, and PIN pad presentation.
+• Get a more reliable checkout when switching service categories.
+• Find Airtime2Cash alongside the other dashboard quick actions.
+
+Android release builds now use the app version from the Expo configuration.

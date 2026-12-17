@@ -94,10 +94,27 @@ index 9894cd4..b6d0f30 100644
  
      // Can't use `drawingOpPool.removeLast` here due to issues with static name resolution in Android SDK 35+.
 diff --git a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreensModule.kt b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreensModule.kt
-index dcc288e..a66f8ba 100644
+index dcc288e..f462125 100644
 --- a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreensModule.kt
 +++ b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreensModule.kt
-@@ -51,6 +51,10 @@ class ScreensModule(
+@@ -4,6 +4,7 @@ import android.util.Log
+ import com.facebook.proguard.annotations.DoNotStrip
+ import com.facebook.react.bridge.ReactApplicationContext
+ import com.facebook.react.bridge.UiThreadUtil
++import com.facebook.react.common.annotations.UnstableReactNativeAPI
+ import com.facebook.react.fabric.FabricUIManager
+ import com.facebook.react.module.annotations.ReactModule
+ import com.facebook.react.uimanager.UIManagerHelper
+@@ -12,6 +13,7 @@ import com.swmansion.rnscreens.events.ScreenTransitionProgressEvent
+ import java.util.concurrent.atomic.AtomicBoolean
+-
++
+ @ReactModule(name = ScreensModule.NAME)
++@OptIn(UnstableReactNativeAPI::class)
+ class ScreensModule(
+     private val reactContext: ReactApplicationContext,
+ ) : NativeScreensModuleSpec(reactContext) {
+@@ -51,6 +53,10 @@ class ScreensModule(
              proxy =
                  NativeProxy().apply {
                      nativeAddMutationsListener(fabricUIManager)
