@@ -39,6 +39,7 @@ import {
   TouchableOpacity,
   View,
   useColorScheme,
+  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -96,15 +97,30 @@ export const CheckoutModal = forwardRef<BottomSheet, CheckoutModalProps>(
     ref
   ) => {
     const insets = useSafeAreaInsets();
+    const { height: windowHeight } = useWindowDimensions();
     const colorScheme = useColorScheme();
     const isDark = colorScheme === "dark";
     const colors = isDark ? darkColors : lightColors;
 
     const snapPoints = useMemo(() => {
-      if (mode === "success") return ["72%"];
-      if (mode === "failed") return ["55%"];
-      return ["62%"];
-    }, [mode]);
+      const responsivePercent = (
+        desiredHeight: number,
+        minimumPercent: number,
+        maximumPercent: number
+      ) =>
+        Math.min(
+          maximumPercent,
+          Math.max(minimumPercent, (desiredHeight / windowHeight) * 100)
+        );
+
+      if (mode === "success") {
+        return [`${responsivePercent(600, 72, 92)}%`];
+      }
+      if (mode === "failed") {
+        return [`${responsivePercent(480, 55, 90)}%`];
+      }
+      return [`${responsivePercent(520, 62, 90)}%`];
+    }, [mode, windowHeight]);
 
     const [showShareSheet, setShowShareSheet] = React.useState(false);
     const [copiedRef, setCopiedRef] = React.useState(false);
@@ -265,7 +281,24 @@ export const CheckoutModal = forwardRef<BottomSheet, CheckoutModalProps>(
 
     // Render content based on mode
     const renderContent = () => {
-      if (!data) return null;
+      if (!data) {
+        return (
+          <View style={styles.missingDataContainer}>
+            <Text style={[styles.missingDataText, { color: colors.textSecondary }]}>
+              Select a plan to continue.
+            </Text>
+            <TouchableOpacity
+              style={[styles.missingDataButton, { backgroundColor: colors.primary }]}
+              onPress={onClose}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.missingDataButtonText, { color: colors.primaryForeground }]}>
+                Close checkout
+              </Text>
+            </TouchableOpacity>
+          </View>
+        );
+      }
       switch (mode) {
         case "success":
           return (
@@ -843,6 +876,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: designTokens.spacing.lg,
     paddingTop: designTokens.spacing.sm,
     paddingBottom: designTokens.spacing.lg,
+  },
+  missingDataContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    padding: 24,
+  },
+  missingDataText: {
+    fontSize: 14,
+    fontWeight: "500",
+    textAlign: "center",
+  },
+  missingDataButton: {
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 20,
+    borderRadius: 12,
+  },
+  missingDataButtonText: {
+    fontSize: 14,
+    fontWeight: "700",
   },
 
   // Header Row

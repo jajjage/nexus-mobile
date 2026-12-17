@@ -175,7 +175,7 @@ export function ProductCard({
 
       {/* Middle Row: Price */}
       <View style={styles.priceRow}>
-        <Text style={[styles.price, { color: isSelected ? colors.primary : colors.foreground }]}>
+        <Text style={[styles.price, { color: colors.primary }]}>
           ₦{Math.round(displayPrice).toLocaleString()}
         </Text>
 
@@ -267,19 +267,17 @@ const styles = StyleSheet.create({
   headerRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 18,
+    justifyContent: "space-between",
+    paddingRight: 18,
   },
   mainText: {
     fontSize: 15.5,
     fontWeight: "700",
     letterSpacing: -0.3,
-    textAlign: "center",
   },
   priceRow: {
     flexDirection: "row",
     alignItems: "baseline",
-    justifyContent: "center",
     gap: 5,
     marginVertical: 2,
   },
@@ -294,9 +292,8 @@ const styles = StyleSheet.create({
   },
   footerRow: {
     flexDirection: "row",
-    justifyContent: "center",
+    justifyContent: "space-between",
     alignItems: "center",
-    gap: 6,
     marginTop: 2,
   },
   validityText: {

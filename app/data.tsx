@@ -119,9 +119,12 @@ export function ProductPurchaseScreen({
   const checkoutSheetRef = useRef<BottomSheet>(null);
   const isMountedRef = useRef(true);
   const navigateAfterSheetCloseRef = useRef(false);
-  const showPinAfterSheetCloseRef = useRef(false);
   const hasNavigatedBackRef = useRef(false);
   const isCheckoutSheetOpenRef = useRef(false);
+  const pendingCatalogChangeRef = useRef<{
+    category?: string;
+    network?: NetworkProvider;
+  } | null>(null);
   const expandCheckoutSheet = useCallback(() => {
     isCheckoutSheetOpenRef.current = true;
     checkoutSheetRef.current?.expand();
@@ -187,6 +190,28 @@ export function ProductPurchaseScreen({
   const cashbackBalance = user?.cashback?.availableBalance || 0;
   const normalizedPhone = normalizePhoneNumber(phoneNumber);
   const isPhoneValid = isValidNigerianPhone(normalizedPhone);
+
+  const applyCatalogChange = useCallback(
+    (change: { category?: string; network?: NetworkProvider }) => {
+      if (isCheckoutSheetOpenRef.current) {
+        // Keep checkout data stable while the sheet animates closed.
+        if (checkoutModeRef.current !== "checkout" || showPinModal || isPaymentProcessing) {
+          return;
+        }
+        pendingCatalogChangeRef.current = {
+          ...pendingCatalogChangeRef.current,
+          ...change,
+        };
+        checkoutSheetRef.current?.close();
+        return;
+      }
+
+      if (change.category !== undefined) setSelectedCategory(change.category);
+      if (change.network !== undefined) setSelectedNetwork(change.network);
+      setSelectedProduct(null);
+    },
+    [isPaymentProcessing, showPinModal]
+  );
 
   // Derive unique networks from products (falls back to DEFAULT_NETWORKS instantly)
   const networks = useMemo(() => {
@@ -362,23 +387,22 @@ export function ProductPurchaseScreen({
       if (isAutoDetectionEnabled && network) {
         const isAvailable = networks.some(n => n.slug === network);
         if (isAvailable && selectedNetwork !== network) {
-          setSelectedNetwork(network);
-          setSelectedProduct(null);
+          applyCatalogChange({ network });
         }
       }
     },
-    [isAutoDetectionEnabled, networks, selectedNetwork]
+    [applyCatalogChange, isAutoDetectionEnabled, networks, selectedNetwork]
   );
 
-  const handleNetworkSelect = useCallback((network: NetworkProvider) => {
-    setSelectedNetwork(network);
-    setSelectedProduct(null);
-  }, []);
+  const handleNetworkSelect = useCallback(
+    (network: NetworkProvider) => applyCatalogChange({ network }),
+    [applyCatalogChange]
+  );
 
-  const handleCategorySelect = useCallback((category: string) => {
-    setSelectedCategory(category);
-    setSelectedProduct(null);
-  }, []);
+  const handleCategorySelect = useCallback(
+    (category: string) => applyCatalogChange({ category }),
+    [applyCatalogChange]
+  );
 
   const handleProductSelect = useCallback((product: Product) => {
     Keyboard.dismiss();
@@ -414,7 +438,7 @@ export function ProductPurchaseScreen({
       selectedOperatorCode: selectedNetwork?.toUpperCase(),
     });
     setPinError(undefined);
-    showPinAfterSheetCloseRef.current = true;
+    setShowPinModal(true);
     checkoutSheetRef.current?.close();
   }, [selectedProduct, normalizedPhone, useCashback, cashbackBalance, markupMap, isAutoDetectionEnabled, selectedNetwork]);
 
@@ -482,14 +506,21 @@ export function ProductPurchaseScreen({
 
   const handleSheetClose = useCallback(() => {
     if (!isMountedRef.current) {
-      showPinAfterSheetCloseRef.current = false;
       navigateAfterSheetCloseRef.current = false;
+      pendingCatalogChangeRef.current = null;
       return;
     }
     isCheckoutSheetOpenRef.current = false;
-    if (showPinAfterSheetCloseRef.current) {
-      showPinAfterSheetCloseRef.current = false;
-      setShowPinModal(true);
+    const pendingCatalogChange = pendingCatalogChangeRef.current;
+    if (pendingCatalogChange) {
+      pendingCatalogChangeRef.current = null;
+      if (pendingCatalogChange.category !== undefined) {
+        setSelectedCategory(pendingCatalogChange.category);
+      }
+      if (pendingCatalogChange.network !== undefined) {
+        setSelectedNetwork(pendingCatalogChange.network);
+      }
+      setSelectedProduct(null);
     }
     if (!navigateAfterSheetCloseRef.current) return;
     navigateAfterSheetCloseRef.current = false;

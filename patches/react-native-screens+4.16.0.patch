@@ -1,18 +1,68 @@
 diff --git a/node_modules/react-native-screens/android/src/fabric/java/com/swmansion/rnscreens/NativeProxy.kt b/node_modules/react-native-screens/android/src/fabric/java/com/swmansion/rnscreens/NativeProxy.kt
-index e1ff013..24b7026 100644
+index e1ff013..e77cee2 100644
 --- a/node_modules/react-native-screens/android/src/fabric/java/com/swmansion/rnscreens/NativeProxy.kt
 +++ b/node_modules/react-native-screens/android/src/fabric/java/com/swmansion/rnscreens/NativeProxy.kt
-@@ -61,7 +61,9 @@ class NativeProxy {
+@@ -3,11 +3,17 @@ package com.swmansion.rnscreens
+ import android.util.Log
+ import com.facebook.jni.HybridData
+ import com.facebook.proguard.annotations.DoNotStrip
++import com.facebook.react.bridge.UIManager
++import com.facebook.react.bridge.UIManagerListener
++import com.facebook.react.bridge.UiThreadUtil
++import com.facebook.react.common.annotations.UnstableReactNativeAPI
+ import com.facebook.react.fabric.FabricUIManager
+ import java.lang.ref.WeakReference
+ import java.util.concurrent.ConcurrentHashMap
++import java.util.concurrent.ConcurrentLinkedQueue
+ 
+-class NativeProxy {
++@OptIn(UnstableReactNativeAPI::class)
++class NativeProxy : UIManagerListener {
+     @DoNotStrip
+     @Suppress("unused")
+     private val mHybridData: HybridData
+@@ -26,6 +32,7 @@ class NativeProxy {
+         // we use ConcurrentHashMap here since it will be read on the JS thread,
+         // and written to on the UI thread.
+         private val viewsMap = ConcurrentHashMap<Int, WeakReference<Screen>>()
++        private val screensPendingRemovalTransition = ConcurrentLinkedQueue<WeakReference<Screen>>()
+ 
+         fun addScreenToMap(
+             tag: Int,
+@@ -61,9 +68,32 @@ class NativeProxy {
  
          val screen = weakScreeRef.get()
          if (screen is Screen) {
 -            screen.startRemovalTransition()
-+            com.facebook.react.bridge.UiThreadUtil.runOnUiThread {
++            val isScheduled = screen.post {
 +                screen.startRemovalTransition()
++            }
++            if (!isScheduled) {
++                Log.w("[RNScreens]", "Failed to schedule removal transition start for screen with tag $screenTag")
++                if (UiThreadUtil.isOnUiThread()) {
++                    screen.startRemovalTransition()
++                } else {
++                    screensPendingRemovalTransition.add(weakScreeRef)
++                }
 +            }
          } else {
              Log.w("[RNScreens]", "Reference stored in NativeProxy for tag $screenTag no longer points to valid object.")
          }
+     }
++
++    override fun willMountItems(uiManager: UIManager) {
++        generateSequence { screensPendingRemovalTransition.poll() }
++            .forEach { it.get()?.startRemovalTransition() }
++    }
++
++    override fun didMountItems(uiManager: UIManager) = Unit
++
++    override fun didDispatchMountItems(uiManager: UIManager) = Unit
++
++    override fun didScheduleMountItems(uiManager: UIManager) = Unit
++
++    override fun willDispatchViewUpdates(uiManager: UIManager) = Unit
+ }
 diff --git a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenStack.kt b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenStack.kt
 index 9894cd4..b6d0f30 100644
 --- a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenStack.kt
@@ -43,3 +93,18 @@ index 9894cd4..b6d0f30 100644
      }
  
      // Can't use `drawingOpPool.removeLast` here due to issues with static name resolution in Android SDK 35+.
+diff --git a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreensModule.kt b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreensModule.kt
+index dcc288e..a66f8ba 100644
+--- a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreensModule.kt
++++ b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreensModule.kt
+@@ -51,6 +51,10 @@ class ScreensModule(
+             proxy =
+                 NativeProxy().apply {
+                     nativeAddMutationsListener(fabricUIManager)
++                    // Fabric calls this listener on the UI thread before mounting committed views.
++                    // Starting removal transitions here keeps popped screen content attached until
++                    // the native-stack exit animation has finished.
++                    fabricUIManager.addUIManagerEventListener(this)
+                 }
+         }
+     }

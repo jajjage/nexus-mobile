@@ -22,12 +22,14 @@ import {
 import { useUnreadNotificationCount } from "@/hooks/useUnreadNotificationCount";
 import { useRecentTransactions } from "@/hooks/useWallet";
 import { useWalletBalance } from "@/hooks/useWalletBalance";
+import { productKeys } from "@/hooks/useProducts";
 import {
   getTransactionSubtitle,
   getTransactionTitle,
   isDataTransaction,
 } from "@/lib/transactionUtils";
 import { categoryService } from "@/services/category.service";
+import { productService } from "@/services/product.service";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
@@ -89,6 +91,13 @@ export default function HomeScreen() {
   // Delaying this with InteractionManager means a fast tap can mount /data
   // before either request has even started.
   useEffect(() => {
+    const dataProductsParams = {
+      productType: "data",
+      isActive: true,
+      perPage: 100,
+      limit: 100,
+    };
+
     void queryClient.prefetchQuery({
       queryKey: ["categories", "data"],
       queryFn: () => categoryService.getAll("data"),
@@ -99,7 +108,12 @@ export default function HomeScreen() {
       queryFn: () => categoryService.getAll("plan"),
       staleTime: 1000 * 60 * 60,
     });
-  }, [queryClient]);
+    void queryClient.prefetchQuery({
+      queryKey: productKeys.list(dataProductsParams, user?.userId, user?.role),
+      queryFn: () => productService.getProducts(dataProductsParams),
+      staleTime: 30_000,
+    });
+  }, [queryClient, user?.role, user?.userId]);
 
   // 1. Auto-show modal once per 24 hours for each announcement
   // Defer modal display until after navigation screen transitions complete to prevent Android dispatchGetDisplayList crashes

@@ -19,12 +19,12 @@ export function useProducts(
   const { user } = useAuthContext();
 
   return useQuery({
-    // Product prices are role-resolved and the client has no reliable role-change
-    // invalidation event. Always fetch fresh data when this screen mounts.
+    // Role is part of the cache key, so brief reuse is safe within the same role.
+    // Keep a fresh request on mount while rendering a prefetched catalog immediately.
     queryKey: productKeys.list(params || {}, user?.userId, user?.role),
     queryFn: () => productService.getProducts(params),
-    staleTime: options?.staleTime ?? 0,
-    gcTime: 0,
+    staleTime: options?.staleTime ?? 30_000,
+    gcTime: 5 * 60_000,
     refetchOnMount: "always",
     retry: options?.retry,
     select: (response) => response.data, // Return just the payload (products + pagination)

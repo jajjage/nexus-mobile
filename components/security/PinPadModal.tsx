@@ -5,14 +5,15 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
-  Dimensions,
   Modal,
   PanResponder,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
-  useColorScheme
+  useColorScheme,
+  useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -42,32 +43,24 @@ export function PinPadModal({
   onBiometricPress,
 }: PinPadModalProps) {
   const colorScheme = useColorScheme();
+  const { height: windowHeight } = useWindowDimensions();
+  const isCompact = windowHeight < 700;
+  const keypadSize = Math.max(44, Math.min(70, (windowHeight - 340) / 4));
+  const keypadGap = isCompact ? 8 : 16;
   const router = useRouter();
   const colors = colorScheme === "dark" ? darkColors : lightColors;
   const keyBackgroundColor = colorScheme === "dark" ? "#454a4d" : "#e7eaf0";
   const [pin, setPin] = useState("");
   const [isPinVisible, setIsPinVisible] = useState(false);
-  const translateY = React.useRef(
-    new Animated.Value(Dimensions.get("window").height)
-  ).current;
+  const translateY = React.useRef(new Animated.Value(0)).current;
   const isDismissing = React.useRef(false);
-
-  const animatePresent = useCallback(() => {
-    Animated.spring(translateY, {
-      toValue: 0,
-      useNativeDriver: true,
-      damping: 24,
-      stiffness: 240,
-      mass: 0.85,
-    }).start();
-  }, [translateY]);
 
   const animateDismiss = useCallback(() => {
     if (isLoading || isDismissing.current) return;
 
     isDismissing.current = true;
     Animated.timing(translateY, {
-      toValue: Dimensions.get("window").height,
+      toValue: windowHeight,
       duration: 220,
       useNativeDriver: true,
     }).start(({ finished }) => {
@@ -76,11 +69,11 @@ export function PinPadModal({
         return;
       }
 
-      translateY.setValue(Dimensions.get("window").height);
+      translateY.setValue(windowHeight);
       isDismissing.current = false;
       onClose();
     });
-  }, [isLoading, onClose, translateY]);
+  }, [isLoading, onClose, translateY, windowHeight]);
 
   const panResponder = React.useMemo(
     () =>
@@ -128,9 +121,13 @@ export function PinPadModal({
     if (visible) {
       setPin("");
       setIsPinVisible(false);
-      translateY.setValue(Dimensions.get("window").height);
       isDismissing.current = false;
+      translateY.setValue(0);
+      return;
     }
+
+    // Leave the next presentation at rest so it is visible immediately.
+    translateY.setValue(0);
   }, [translateY, visible]);
 
   // Handle number press
@@ -192,8 +189,8 @@ export function PinPadModal({
   }, [animateDismiss, isLoading, router, returnRoute]);
 
   const renderPinField = () => (
-    <View style={[styles.pinField, { borderColor: colors.border, backgroundColor: colors.card }]}>
-      <Text style={[styles.pinText, { color: colors.foreground }]}>
+    <View style={[styles.pinField, isCompact && styles.compactPinField, { borderColor: colors.border, backgroundColor: colors.card }]}>
+      <Text style={[styles.pinText, isCompact && styles.compactPinText, { color: colors.foreground }]}>
         {isPinVisible ? pin : "•".repeat(pin.length)}
       </Text>
       <Pressable
@@ -226,12 +223,13 @@ export function PinPadModal({
       hitSlop={8} // Increase touch target
       style={({ pressed }) => [
         styles.keypadButton,
+        { width: keypadSize, height: keypadSize },
         pressed && { opacity: 0.65 },
         style,
       ]}
     >
-      <View style={[styles.keyCircle, { backgroundColor: keyBackgroundColor }]}>
-        <Text style={[styles.keypadButtonText, { color: colors.foreground }]}>
+      <View style={[styles.keyCircle, { width: keypadSize, height: keypadSize, borderRadius: keypadSize / 2, backgroundColor: keyBackgroundColor }]}>
+        <Text style={[styles.keypadButtonText, { color: colors.foreground, fontSize: Math.max(28, keypadSize * 0.5) }]}>
           {num}
         </Text>
       </View>
@@ -244,7 +242,6 @@ export function PinPadModal({
       animationType="none"
       transparent
       onRequestClose={handleClose}
-      onShow={animatePresent}
       statusBarTranslucent
     >
       <View style={styles.overlay} collapsable={false}>
@@ -256,80 +253,90 @@ export function PinPadModal({
           collapsable={false}
           style={[
             styles.container,
-            { backgroundColor: colors.background },
+            {
+              backgroundColor: colors.background,
+              height: Math.min(windowHeight * 0.92, 680),
+            },
             { transform: [{ translateY }] },
           ]}
         >
-          <View {...panResponder.panHandlers} style={styles.handleHitArea}>
+          <View {...panResponder.panHandlers} style={[styles.handleHitArea, isCompact && styles.compactHandleHitArea]}>
             <View style={[styles.sheetHandle, { backgroundColor: "#E69E19" }]} />
           </View>
 
-          {/* Header */}
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.foreground }]}>
-              {title === "Enter PIN" ? "Enter Pin" : title}
-            </Text>
-          </View>
-
-          {/* PIN field */}
-          {renderPinField()}
-
-          {/* Error Message */}
-          {error ? (
-            <Text style={[styles.errorText, { color: colors.destructive }]}>
-              {error}
-            </Text>
-          ) : (
-            <View style={{ height: 24 }} /> // Spacer to prevent jump
-          )}
-
-          {/* Loading indicator */}
-          {isLoading && (
-            <View style={styles.loadingContainer}>
-              <View style={[styles.loadingIcon, { backgroundColor: "#EAF2FF" }]}>
-                <ActivityIndicator size="large" color="#0B57D0" />
-              </View>
-              <Text style={[styles.loadingTitle, { color: colors.foreground }]}>Verifying your PIN</Text>
-              <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Please wait a moment...</Text>
+          <ScrollView
+            style={styles.contentScroll}
+            contentContainerStyle={styles.contentContainer}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            {/* Header */}
+            <View style={[styles.header, isCompact && styles.compactHeader]}>
+              <Text style={[styles.title, isCompact && styles.compactTitle, { color: colors.foreground }]}>
+                {title === "Enter PIN" ? "Enter Pin" : title}
+              </Text>
             </View>
-          )}
 
-          {/* Custom Numeric Keypad */}
-          {!isLoading && (
-            <View style={styles.keypadContainer}>
+            {/* PIN field */}
+            {renderPinField()}
+
+            {/* Error Message */}
+            {error ? (
+              <Text style={[styles.errorText, isCompact && styles.compactErrorText, { color: colors.destructive }]}>
+                {error}
+              </Text>
+            ) : (
+              <View style={{ height: isCompact ? 12 : 24 }} /> // Spacer to prevent jump
+            )}
+
+            {/* Loading indicator */}
+            {isLoading && (
+              <View style={[styles.loadingContainer, { height: Math.min(260, windowHeight * 0.35), paddingVertical: isCompact ? 12 : designTokens.spacing.lg }]}>
+                <View style={[styles.loadingIcon, { backgroundColor: "#EAF2FF" }]}>
+                  <ActivityIndicator size="large" color="#0B57D0" />
+                </View>
+                <Text style={[styles.loadingTitle, { color: colors.foreground }]}>Verifying your PIN</Text>
+                <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Please wait a moment...</Text>
+              </View>
+            )}
+
+            {/* Custom Numeric Keypad */}
+            {!isLoading && (
+              <View style={[styles.keypadContainer, { gap: keypadGap, paddingBottom: keypadGap }]}>
               {/* Row 1: 1 2 3 */}
-              <View style={styles.keypadRow}>
+              <View style={[styles.keypadRow, { gap: keypadGap }]}>
                 <KeypadButton num="1" onPress={() => handleNumberPress("1")} />
                 <KeypadButton num="2" onPress={() => handleNumberPress("2")} />
                 <KeypadButton num="3" onPress={() => handleNumberPress("3")} />
               </View>
 
               {/* Row 2: 4 5 6 */}
-              <View style={styles.keypadRow}>
+              <View style={[styles.keypadRow, { gap: keypadGap }]}>
                 <KeypadButton num="4" onPress={() => handleNumberPress("4")} />
                 <KeypadButton num="5" onPress={() => handleNumberPress("5")} />
                 <KeypadButton num="6" onPress={() => handleNumberPress("6")} />
               </View>
 
               {/* Row 3: 7 8 9 */}
-              <View style={styles.keypadRow}>
+              <View style={[styles.keypadRow, { gap: keypadGap }]}>
                 <KeypadButton num="7" onPress={() => handleNumberPress("7")} />
                 <KeypadButton num="8" onPress={() => handleNumberPress("8")} />
                 <KeypadButton num="9" onPress={() => handleNumberPress("9")} />
               </View>
 
               {/* Row 4: Forgot 0 Delete */}
-              <View style={styles.keypadRow}>
+              <View style={[styles.keypadRow, { gap: keypadGap }]}>
                 <Pressable
                   onPress={onBiometricPress}
                   disabled={isLoading || !onBiometricPress}
                    style={({ pressed }) => [
                     styles.keypadButton,
+                    { width: keypadSize, height: keypadSize },
                     pressed && { opacity: 0.7 },
                   ]}
                 >
-                  <View style={[styles.keyCircle, { backgroundColor: keyBackgroundColor }]}>
-                    <ScanFace size={30} color={colors.foreground} />
+                  <View style={[styles.keyCircle, { width: keypadSize, height: keypadSize, borderRadius: keypadSize / 2, backgroundColor: keyBackgroundColor }]}>
+                    <ScanFace size={Math.min(30, keypadSize * 0.43)} color={colors.foreground} />
                   </View>
                 </Pressable>
 
@@ -340,22 +347,24 @@ export function PinPadModal({
                   disabled={isLoading || pin.length === 0}
                   style={({ pressed }) => [
                     styles.keypadButton,
+                    { width: keypadSize, height: keypadSize },
                     pressed && { opacity: 0.7 },
                   ]}
                 >
-                  <View style={[styles.keyCircle, { backgroundColor: keyBackgroundColor }]}>
-                    <Delete size={28} color={colors.foreground} />
+                  <View style={[styles.keyCircle, { width: keypadSize, height: keypadSize, borderRadius: keypadSize / 2, backgroundColor: keyBackgroundColor }]}>
+                    <Delete size={Math.min(28, keypadSize * 0.4)} color={colors.foreground} />
                   </View>
                 </Pressable>
               </View>
-            </View>
-          )}
+              </View>
+            )}
 
-          <Pressable onPress={handleForgotPin} disabled={isLoading} style={styles.forgotButton}>
-          <Text style={[styles.forgotText, { color: colors.destructive }]}>Forgot Pin?</Text>
-          </Pressable>
-          
-          <SafeAreaView edges={['bottom']} />
+            <Pressable onPress={handleForgotPin} disabled={isLoading} style={styles.forgotButton}>
+              <Text style={[styles.forgotText, { color: colors.destructive }]}>Forgot Pin?</Text>
+            </Pressable>
+
+            <SafeAreaView edges={['bottom']} />
+          </ScrollView>
         </Animated.View>
       </View>
     </Modal>
@@ -368,14 +377,21 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0, 0, 0, 0.5)",
     justifyContent: "flex-end",
   },
+  compactPinText: {
+    fontSize: 30,
+  },
   container: {
     borderTopLeftRadius: designTokens.radius.xl,
     borderTopRightRadius: designTokens.radius.xl,
     paddingHorizontal: designTokens.spacing.lg,
     paddingTop: designTokens.spacing.md,
     // paddingBottom handled by SafeAreaView
-    height: "66%",
-    minHeight: 680,
+  },
+  contentScroll: {
+    flex: 1,
+  },
+  contentContainer: {
+    flexGrow: 1,
   },
   sheetHandle: {
     width: 110,
@@ -387,14 +403,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  compactHandleHitArea: {
+    height: 34,
+  },
   header: {
     alignItems: "center",
     marginBottom: designTokens.spacing.lg,
+  },
+  compactHeader: {
+    marginBottom: 12,
   },
   title: {
     fontSize: designTokens.fontSize["2xl"],
     fontWeight: "700",
     textAlign: "center",
+  },
+  compactTitle: {
+    fontSize: 21,
   },
   pinField: {
     height: 70,
@@ -405,6 +430,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginHorizontal: designTokens.spacing.lg,
     marginBottom: designTokens.spacing.lg,
+  },
+  compactPinField: {
+    height: 56,
+    marginBottom: 12,
   },
   pinText: {
     fontSize: 34,
@@ -420,6 +449,9 @@ const styles = StyleSheet.create({
     fontSize: designTokens.fontSize.sm,
     marginBottom: designTokens.spacing.md,
     height: 20,
+  },
+  compactErrorText: {
+    marginBottom: 8,
   },
   loadingContainer: {
     alignItems: "center",
@@ -445,14 +477,12 @@ const styles = StyleSheet.create({
   },
   keypadContainer: {
     marginTop: 0,
-    gap: 20,
     paddingBottom: designTokens.spacing.lg,
     alignItems: 'center', // Center the entire keypad
   },
   keypadRow: {
     flexDirection: "row",
     justifyContent: "center", // Center buttons row-wise
-    gap: 20,
     width: '100%',
   },
   keypadButton: {

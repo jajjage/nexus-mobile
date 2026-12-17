@@ -35,7 +35,7 @@ const primaryActions: QuickAction[] = [
   },
   {
     id: "airtime-to-cash",
-    label: "Airtime to Cash",
+    label: "Airtime2Csh",
     Icon: Banknote,
     route: "/airtime-to-cash",
   },
@@ -83,7 +83,6 @@ export function QuickActions() {
 
   React.useEffect(() => {
     void router.prefetch("/data");
-    void router.prefetch("/smile" as any);
   }, [router]);
 
   const handlePress = (route: string) => {
@@ -100,7 +99,7 @@ export function QuickActions() {
       accessibilityLabel={action.label}
     >
       <View style={[styles.primaryIcon, { backgroundColor: colors.primary }]}>
-        <action.Icon size={21} color="#FFFFFF" />
+        <action.Icon size={26} color="#FFFFFF" />
       </View>
       <Text
         style={[styles.primaryLabel, { color: colors.foreground }]}
@@ -165,10 +164,11 @@ const styles = StyleSheet.create({
   primaryCard: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 9,
-    paddingHorizontal: 6,
-    borderRadius: 18,
-    borderWidth: StyleSheet.hairlineWidth,
+    justifyContent: "space-around",
+    paddingVertical: 18,
+    paddingHorizontal: 8,
+    borderRadius: 24,
+    borderWidth: 0,
     shadowColor: "#10251E",
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.06,
@@ -183,19 +183,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 3,
   },
   primaryIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
   },
   primaryLabel: {
     width: "100%",
-    minHeight: 26,
-    fontSize: 11.5,
+    // minHeight: 32,
+    fontSize: 13,
     fontWeight: "600",
     textAlign: "center",
-    lineHeight: 13,
+    lineHeight: 15,
   },
   moreCard: {
     flexDirection: "row",
